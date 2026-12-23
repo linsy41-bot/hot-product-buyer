@@ -30,6 +30,7 @@ section{background:var(--card);border-radius:20px;padding:26px 28px;margin:20px 
 .todo{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0;counter-reset:n}.todo li{counter-increment:n;padding:2px 24px;margin:0;border-left:1px solid var(--line);font-weight:550;line-height:1.6}.todo li:first-child{border:0;padding-left:0}.todo li::before{content:counter(n);display:block;font-size:30px;line-height:1.2;font-weight:800;color:var(--blue);letter-spacing:-.02em}
 .pill{display:inline-block;border-radius:99px;font-size:13px;font-weight:650;padding:3px 12px;background:#eef2f8;color:var(--mute);white-space:nowrap}.pill.go{background:#e0f4ec;color:var(--go)}.pill.wait{background:#fdf0dc;color:var(--wait)}.pill.no{background:#fde7e5;color:var(--no)}
 .fig{margin:0}.fig .src{margin-top:2px}.fig figcaption{font-size:14px;font-weight:650}.fig svg{display:block;width:100%;height:auto;margin:8px 0 4px}.fig text{font:12px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:var(--mute)}.fig text.k{fill:var(--ink);font-weight:700}
+.vs{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-top:4px}.vs span{display:inline-flex;gap:6px;align-items:center}.vs i{width:16px;height:3px;border-radius:3px}.fig svg.slim{display:none}@media(max-width:560px){.fig svg.wide{display:none}.fig svg.slim{display:block}}
 details{font-size:13px;color:var(--mute);margin-top:4px}summary{cursor:pointer}.nums{max-height:220px;overflow:auto;columns:2;font-variant-numeric:tabular-nums}.nums div{break-inside:avoid}
 .donut{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center}.donut svg{width:196px;margin:0 auto}.donut ul{list-style:none;padding:0;font-size:15px;flex:1;min-width:190px}.donut li{display:flex;gap:10px;align-items:center;margin:0;padding:6px 0;border-top:1px solid var(--line)}.donut li:first-child{border:0}.donut li b{margin-left:auto;font-variant-numeric:tabular-nums}.donut li i{width:10px;height:10px;border-radius:3px;flex:none}.donut text.k{font-size:25px;font-weight:800;letter-spacing:-.02em}
 .rows{font-size:14px}.rows div{display:grid;grid-template-columns:5.2em 1fr 3.4em;gap:12px;align-items:center;padding:3px 0}.rows span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}.rows u{display:block;height:12px;border-radius:0 6px 6px 0;background:linear-gradient(#8fa0ba,#8fa0ba) 50% 0/1.5px 100% no-repeat,var(--soft);text-decoration:none}.rows u i{display:block;height:12px;border-radius:0 6px 6px 0;background:#c3ccda;min-width:2px}.rows .hot i{background:linear-gradient(90deg,#2563eb,#5b9bff)}.rows .hot span{font-weight:700;color:var(--ink)}.rows+details{margin-top:8px}
@@ -50,6 +51,11 @@ def icon(text):
 
 def esc(s):
     return html.escape(str(s), quote=True)
+
+
+def linkify(s):
+    """先转义，再把网址变成能点的链接。"""
+    return re.sub(r"https?://[^\s<>，。；（）「」]+", lambda m: f'<a href="{m[0]}" rel="noopener noreferrer">{m[0]}</a>', esc(s))
 
 
 def read_table(raw):
@@ -111,6 +117,20 @@ def yoy_text(pts):
     return f"最近 4 周平均 {y[0]}，去年同期 {y[1]}" if y else ""
 
 
+def after_text(pts):
+    """去年从这时往后怎么走：季节货最该看的一句。"""
+    v = [(d, x) for d, x in pts if x is not None]
+    y = yoy(pts)
+    if not y:
+        return ""
+    old = v[-1][0] - dt.timedelta(days=364)
+    late = [x for d, x in v if old + dt.timedelta(days=28) < d <= old + dt.timedelta(days=56)]
+    if len(late) < 3:
+        return ""
+    m = round(sum(late) / len(late))
+    return f"去年从这时往后，第 5 到 8 周平均 {m}（当时是 {y[1]}）"
+
+
 def nice(v):
     p = 10 ** math.floor(math.log10(v)) if v > 0 else 1
     return next(m * p for m in (1, 2, 2.5, 5, 10) if m * p >= v) if v > 0 else 1
@@ -164,6 +184,35 @@ def figure(s, W=300):
     say = f'<p class="src">{esc(say)}</p>' if say else ""
     return (f'<figure class="fig"><figcaption>{esc(s["title"])}（{esc(s["unit"])}）</figcaption>{line(s, W)}{say}<p class="src">来源：<a href="{esc(s["url"])}" rel="noopener noreferrer">原图</a>{how}</p>'
             f'<details><summary>看数字</summary><div class="nums">{nums}</div></details></figure>')
+
+
+def versus(s, W=300, phone=0):
+    """今年和去年叠在一起：近 40 周，加上去年往后的 12 周。数据不满两年就不画。phone 是窄屏另画一张的宽度，字才不会缩得太小。"""
+    v = [(d, x) for d, x in s["points"] if x is not None]
+    end = v[-1][0]
+    mine = [((d - end).days, x) for d, x in v if (end - d).days <= 280]
+    last = [((d - end).days + 364, x) for d, x in v if -280 <= (d - end).days + 364 <= 84]
+    if s["approx"] or len(mine) < 30 or len(last) < 40 or not yoy(s["points"]):
+        return ""
+    say = "；".join(t for t in (yoy_text(s["points"]), after_text(s["points"])) if t)
+    pics = overlay(mine, last, end, W, say, "wide" if phone else "") + (overlay(mine, last, end, phone, say, "slim") if phone else "")
+    key = f'<p class="vs"><span><i style="background:{COLORS[0]}"></i>今年</span><span><i style="background:#8492ab"></i>去年</span></p>'
+    return f'<figure class="fig vsfig"><figcaption>今年对去年（{esc(s["title"].split("，")[0])}）</figcaption>{key}{pics}<p class="src">{esc(say)}</p></figure>'
+
+
+def overlay(mine, last, end, W, say, cls=""):
+    H, L, R, T, B = 190, 38, 14, 30, 22
+    top = nice(max(x for _, x in mine + last))
+    x = lambda n: L + (n + 280) / 364 * (W - L - R)
+    y = lambda n: H - B - n / top * (H - T - B)
+    path = lambda q: " ".join(f"{x(a):.1f},{y(b):.1f}" for a, b in q)
+    o = [f'<line x1="{L}" x2="{W - R}" y1="{y(t):.1f}" y2="{y(t):.1f}" stroke="#e2e8f2"/><text x="{L - 6}" y="{y(t) + 4:.1f}" text-anchor="end">{short(t)}</text>' for t in (0, top / 2, top)]
+    o.append(f'<rect x="{x(0):.1f}" y="{T}" width="{x(84) - x(0):.1f}" height="{H - T - B}" fill="#fdf0dc" opacity=".7"/><line x1="{x(0):.1f}" x2="{x(0):.1f}" y1="{T}" y2="{H - B}" stroke="#99570a" stroke-dasharray="3 3"/>')
+    o.append(f'<polyline points="{path(last)}" fill="none" stroke="#8492ab" stroke-width="1.8" stroke-linejoin="round"/><polyline points="{path(mine)}" fill="none" stroke="{COLORS[0]}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>')
+    o.append(f'<circle cx="{x(0):.1f}" cy="{y(mine[-1][1]):.1f}" r="5" fill="{COLORS[0]}" stroke="#fff" stroke-width="2.5"/>')
+    o += [f'<text x="{x(n):.1f}" y="{H - 6}" text-anchor="{a}">{(end + dt.timedelta(days=n)).month} 月</text>' for n, a in ((-280, "start"), (-140, "middle"), (0, "middle"), (84, "end"))]
+    o.append(f'<text x="{x(0) + 6:.1f}" y="{T - 8}">去年之后</text>')
+    return f'<svg{f" class={cls}" if cls else ""} viewBox="0 0 {W} {H}" role="img" aria-label="{esc(say)}">{"".join(o)}</svg>'
 
 
 def donut(parts):

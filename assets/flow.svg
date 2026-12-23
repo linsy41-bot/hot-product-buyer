@@ -1,90 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 846" width="1000" height="846" role="img" aria-labelledby="t"><title id="t">爆款买手的流程：你问一句，它去公开页面查四件事，脚本把关，交出爆品周报、爆款卡或素材脚本；页面打不开时请你粘贴，过几天可以复看</title>
-<rect width="1000" height="846" fill="#f1f5fa"/>
-<text x="28" y="72" font-family="Menlo,Consolas,monospace" font-size="18" fill="#2d5ec0" font-weight="700" text-anchor="start">01</text>
-<text x="60" y="72" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="20" fill="#10213b" font-weight="700" text-anchor="start">你问一句</text>
-<text x="60" y="98" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">不用填表</text>
-<rect x="228" y="44" width="164" height="54" rx="12" fill="#ebf0f9" stroke="#ebf0f9" stroke-width="2"/>
-<text x="310" y="77" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="16" fill="#2d5ec0" font-weight="700" text-anchor="middle">现在什么最火</text>
-<rect x="404" y="44" width="164" height="54" rx="12" fill="#ebf0f9" stroke="#ebf0f9" stroke-width="2"/>
-<text x="486" y="77" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="16" fill="#2d5ec0" font-weight="700" text-anchor="middle">这类货还行吗</text>
-<rect x="580" y="44" width="164" height="54" rx="12" fill="#ebf0f9" stroke="#ebf0f9" stroke-width="2"/>
-<text x="662" y="77" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="16" fill="#2d5ec0" font-weight="700" text-anchor="middle">这个品能不能投</text>
-<rect x="756" y="44" width="164" height="54" rx="12" fill="#ebf0f9" stroke="#ebf0f9" stroke-width="2"/>
-<text x="838" y="77" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="16" fill="#2d5ec0" font-weight="700" text-anchor="middle">拆广告，出脚本</text>
-<path d="M574 106V154m-7 -7l7 7 7 -7" fill="none" stroke="#2d5ec0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="592" y="135" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">只看公开页面，不登录</text>
-<text x="28" y="212" font-family="Menlo,Consolas,monospace" font-size="18" fill="#006b5b" font-weight="700" text-anchor="start">02</text>
-<text x="60" y="212" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="20" fill="#10213b" font-weight="700" text-anchor="start">查四件事</text>
-<text x="60" y="238" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">每条都留网址</text>
-<rect x="228" y="164" width="164" height="112" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="310" y="195" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#006b5b" font-weight="700" text-anchor="middle">谁在花钱投</text>
-<path d="M242 209H378" stroke="#dce4ef" stroke-width="2"/>
-<text x="310" y="235" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Meta 广告库</text>
-<text x="310" y="260" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Google 广告查询</text>
-<rect x="404" y="164" width="164" height="112" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="486" y="195" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#006b5b" font-weight="700" text-anchor="middle">有没有人买</text>
-<path d="M418 209H554" stroke="#dce4ef" stroke-width="2"/>
-<text x="486" y="235" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">TikTok Shop 榜单</text>
-<text x="486" y="260" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">单品日销图</text>
-<rect x="580" y="164" width="164" height="112" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="662" y="195" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#006b5b" font-weight="700" text-anchor="middle">有没有人找</text>
-<path d="M594 209H730" stroke="#dce4ef" stroke-width="2"/>
-<text x="662" y="235" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Google Trends</text>
-<text x="662" y="260" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">TikTok 话题视频</text>
-<rect x="756" y="164" width="164" height="112" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="838" y="195" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#006b5b" font-weight="700" text-anchor="middle">有没有雷</text>
-<path d="M770 209H906" stroke="#dce4ef" stroke-width="2"/>
-<text x="838" y="235" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">专利和诉讼</text>
-<text x="838" y="260" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">商品召回</text>
-<path d="M574 284V432m-7 -7l7 7 7 -7" fill="none" stroke="#2d5ec0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="592" y="362" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">榜单数字由脚本填，改过就退回</text>
-<rect x="228" y="328" width="236" height="60" rx="12" fill="#ffffff" stroke="#a2430d" stroke-width="1.6" stroke-dasharray="6 5"/>
-<text x="346" y="353" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="15" fill="#a2430d" font-weight="700" text-anchor="middle">页面打不开？</text>
-<text x="346" y="375" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="middle">请你复制整页文字贴进来</text>
-<path d="M276 284V320m-7 -7l7 7 7 -7" fill="none" stroke="#4d6180" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M340 320V284m-7 7l7 -7 7 7" fill="none" stroke="#4d6180" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="28" y="486" font-family="Menlo,Consolas,monospace" font-size="18" fill="#a2430d" font-weight="700" text-anchor="start">03</text>
-<text x="60" y="486" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="20" fill="#10213b" font-weight="700" text-anchor="start">脚本把关</text>
-<text x="60" y="512" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">AI 想硬夸也不行</text>
-<rect x="228" y="442" width="164" height="98" rx="12" fill="#f8eee9" stroke="#f8eee9" stroke-width="2"/>
-<text x="310" y="472" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#a2430d" font-weight="700" text-anchor="middle">换马甲</text>
-<text x="310" y="499" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">几个主页同一家</text>
-<text x="310" y="521" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">只算一家</text>
-<rect x="404" y="442" width="164" height="98" rx="12" fill="#f8eee9" stroke="#f8eee9" stroke-width="2"/>
-<text x="486" y="472" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#a2430d" font-weight="700" text-anchor="middle">冲过了</text>
-<text x="486" y="499" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">最近在掉的</text>
-<text x="486" y="521" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">不进潜力品</text>
-<rect x="580" y="442" width="164" height="98" rx="12" fill="#f8eee9" stroke="#f8eee9" stroke-width="2"/>
-<text x="662" y="472" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#a2430d" font-weight="700" text-anchor="middle">缺证据</text>
-<text x="662" y="499" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">不到两类</text>
-<text x="662" y="521" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">自动降档</text>
-<rect x="756" y="442" width="164" height="98" rx="12" fill="#f8eee9" stroke="#f8eee9" stroke-width="2"/>
-<text x="838" y="472" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#a2430d" font-weight="700" text-anchor="middle">算账</text>
-<text x="838" y="499" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">保本 CPA</text>
-<text x="838" y="521" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">和止损线</text>
-<path d="M574 548V596m-7 -7l7 7 7 -7" fill="none" stroke="#2d5ec0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="592" y="577" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">带图、带链接的网页，手机能看</text>
-<text x="28" y="662" font-family="Menlo,Consolas,monospace" font-size="18" fill="#2d5ec0" font-weight="700" text-anchor="start">04</text>
-<text x="60" y="662" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="20" fill="#10213b" font-weight="700" text-anchor="start">拿到结果</text>
-<text x="60" y="688" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">聊天里也有文字版</text>
-<rect x="228" y="606" width="221" height="138" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="339" y="638" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="19" fill="#2d5ec0" font-weight="700" text-anchor="middle">爆品周报</text>
-<text x="339" y="669" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">今日和本周 Top 10</text>
-<text x="339" y="695" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">潜力品和日销曲线</text>
-<text x="339" y="721" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">品类涨跌、收入占比</text>
-<rect x="463" y="606" width="221" height="138" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="574" y="638" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="19" fill="#2d5ec0" font-weight="700" text-anchor="middle">爆款卡</text>
-<text x="574" y="669" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">值得测，先看着，别碰</text>
-<text x="574" y="695" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">广告、落地页、视频入口</text>
-<text x="574" y="721" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">专利风险和保本线</text>
-<rect x="699" y="606" width="221" height="138" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="809" y="638" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="19" fill="#2d5ec0" font-weight="700" text-anchor="middle">素材脚本</text>
-<text x="809" y="669" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">拆竞品广告的说法</text>
-<text x="809" y="695" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">3 条能直接拍的脚本</text>
-<text x="809" y="721" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">3 天测试方案</text>
-<path d="M926 675H958V220H930" fill="none" stroke="#4d6180" stroke-width="2" stroke-dasharray="6 5"/><path d="M935 213l-7 7 7 7" fill="none" stroke="#4d6180" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text transform="translate(978 448) rotate(90)" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" text-anchor="middle">过几天说「复看」，只告诉你变了什么</text>
-<path d="M28 772H972" stroke="#dce4ef" stroke-width="2"/>
-<text x="28" y="803" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="18" fill="#10213b" font-weight="700" text-anchor="start">最后拍板的是你</text>
-<text x="28" y="829" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#4d6180" font-weight="400" text-anchor="start">它不登录、不下单、不投放，也不替你判断侵权。销量是第三方估算，只适合比大小</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="818" viewBox="0 0 760 818" role="img" aria-labelledby="title desc">
+  <title id="title">爆款买手怎样判断一件货能不能投</title>
+  <desc id="desc">美国座椅缝隙收纳条样卡。查同类广告、购买线索、搜索和专利，脚本合并同一卖家、核算保本线，风险没排除就先看着。</desc>
+  <defs>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M0 26V0H26" fill="none" stroke="#263c5e" stroke-width="1.5"/></pattern>
+    <g id="arrow" stroke="#365eb2" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M0 0v25m-10-10 10 10 10-10"/></g>
+  </defs>
+  <rect width="760" height="818" fill="#eff4fa"/>
+  <g font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#10213b">
+    <path fill="#0a1327" d="M0 0H760V105H407l-27 19-27-19H0Z"/>
+    <path fill="url(#grid)" d="M0 0H760V105H0Z"/>
+    <g fill="none" stroke="#91d9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(35 30)">
+      <path d="M8 0h39q8 0 8 8v23q0 8-8 8H27L12 51V39H8q-8 0-8-8V8q0-8 8-8Z"/><path d="M14 19h1m12 0h1m12 0h1" stroke-width="6"/>
+    </g>
+    <text x="117" y="68" fill="white" font-size="43" font-weight="700">座椅缝隙收纳条，能投吗？</text>
+    <g font-weight="700" font-size="31">
+      <text x="29" y="166" fill="#275ab5">01</text><text x="85" y="166">查四类公开证据</text>
+      <text x="728" y="165" text-anchor="end" font-size="26" fill="#4a607c" font-weight="500">美国样卡 · 2026.12.22</text>
+    </g>
+    <g fill="#fff" stroke="#d7e2f0" stroke-width="2">
+      <rect x="26" y="188" width="345" height="145" rx="16"/><rect x="389" y="188" width="345" height="145" rx="16"/>
+      <rect x="26" y="348" width="345" height="145" rx="16"/><rect x="389" y="348" width="345" height="145" rx="16"/>
+    </g>
+    <g stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <g transform="translate(51 208)" stroke="#2d5ec0"><rect x="0" y="1" width="35" height="28" rx="6" fill="#e9f1ff"/><path d="m14 9 10 6-10 6Z" fill="#2d5ec0"/></g>
+      <g transform="translate(414 206)" stroke="#00756a"><path d="M3 11h30l2 23H1Z" fill="#e2f6f1"/><path d="M11 15V8a7 7 0 0 1 14 0v7"/></g>
+      <g transform="translate(51 366)" stroke="#a24d10"><circle cx="14" cy="14" r="13" fill="#fff1df"/><path d="m24 24 10 10M7 11l7 6 7-7"/></g>
+      <g transform="translate(415 366)" stroke="#a32c48"><path d="M16 0 31 6v10q0 11-15 19Q1 27 1 16V6Z" fill="#ffedf1"/><path d="M16 9v8m0 6v.5"/></g>
+    </g>
+    <g font-size="29" font-weight="700">
+      <text x="102" y="233" fill="#275ab5">谁在投？</text><text x="465" y="233" fill="#00695e">有人买吗？</text>
+      <text x="102" y="393" fill="#954407">还在涨吗？</text><text x="465" y="393" fill="#a32c48">有风险吗？</text>
+    </g>
+    <g font-weight="700" font-size="33">
+      <text x="49" y="278">3 家在投同类货</text><text x="412" y="278">累计 45 个评分</text>
+      <text x="49" y="438">搜索同比低 13%</text><text x="412" y="438">两项专利待核</text>
+    </g>
+    <g font-size="26" fill="#465c77">
+      <text x="49" y="314">最早起投距今 903 天</text><text x="412" y="314">近期卖了多少没查到</text>
+      <text x="49" y="474">近四周对比去年同期</text><text x="412" y="474">要拿你的款式图比对</text>
+    </g>
+    <use href="#arrow" x="380" y="504"/>
+    <rect x="26" y="540" width="708" height="76" rx="15" fill="#dfeaff"/>
+    <text x="47" y="589" font-size="30" fill="#275ab5" font-weight="700">02</text>
+    <text x="103" y="589" font-size="30" font-weight="700">脚本复核</text>
+    <path d="M246 559v38" stroke="#abc4ed" stroke-width="2"/>
+    <text x="270" y="588" font-size="28" font-weight="600" fill="#244a90">同一卖家只算一次，没人买就降档</text>
+    <use href="#arrow" x="380" y="626"/>
+    <rect x="26" y="663" width="708" height="134" rx="17" fill="#0a1327"/>
+    <text x="47" y="715" font-size="30" fill="#91d9ff" font-weight="700">03</text>
+    <text x="103" y="715" fill="#f7fbff" font-size="30" font-weight="700">爆款卡</text>
+    <rect x="210" y="677" width="127" height="51" rx="25.5" fill="#ffc36b"/>
+    <text x="273.5" y="713" font-size="29" font-weight="700" text-anchor="middle">先看着</text>
+    <text x="707" y="713" text-anchor="end" fill="#d3e1f5" font-size="27">保本广告费 $13.74 / 单</text>
+    <text x="380" y="771" font-size="32" font-weight="600" text-anchor="middle" fill="#fff">先请律师核对专利，没核清就不开广告。</text>
+  </g>
 </svg>

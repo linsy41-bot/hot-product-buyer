@@ -18,6 +18,14 @@ class T(unittest.TestCase):
     def test_line_breaks_at_gap(self):
         g = view.line(view.series(dict(S, values=[1, 2, None, 4, 5, 6]))); self.assertEqual(g.count("<polyline"), 2)
         self.assertIn("<svg", view.line(view.series(dict(S, values=[0] * 5))))
+    def test_this_year_against_last(self):
+        d0, w = dt.date(2024, 12, 1), dt.timedelta(days=7)
+        pts = [[str(d0 + w * i), 20 if i % 52 > 3 else 90] for i in range(107)]  # 每年 12 月冲高
+        s = view.series(dict(title="搜索热度，近五年", unit="点", url="https://a.com", points=pts)); g = view.versus(s)
+        self.assertIn("今年对去年（搜索热度）", g); self.assertEqual(g.count("<polyline"), 2); self.assertIn("第 5 到 8 周平均 20", g)
+        self.assertEqual(view.versus(view.series(dict(S, values=list(range(60))))), "")
+    def test_links_are_clickable_and_safe(self):
+        t = view.linkify("打开 https://a.com/?q=1&b=2 ，<b>"); self.assertIn('<a href="https://a.com/?q=1&amp;b=2"', t); self.assertNotIn("<b>", t)
     def test_donut_adds_rest(self):
         self.assertIn("其他<b>10%", view.donut([("甲", 60), ("乙", 30)])); self.assertNotIn("其他", view.donut([("甲", 100)]))
     def test_doors(self):

@@ -18,9 +18,9 @@
     ]
   },
   "demand": [
-    {"type": "sales", "metric": "月购", "object": "示例链接 A", "value": "2K+", "number": 2000, "lower_is_better": false, "date": "2026-12-22", "market": "US", "url": "https://example.com/item-a", "source": "你给的"},
-    {"type": "sales", "metric": "日均件数", "object": "示例链接 B", "value": "约 120 件", "number": 120, "lower_is_better": false, "date": "2026-11-30", "market": "US", "url": "https://example.com/item-b", "source": "看到的"},
-    {"type": "sales", "metric": "日均件数", "object": "示例链接 B", "value": "约 180 件", "number": 180, "lower_is_better": false, "date": "2026-12-20", "market": "US", "url": "https://example.com/item-b", "source": "看到的"}
+    {"type": "sales", "window": "近 30 天", "scope": "同款", "metric": "月购", "object": "示例链接 A", "value": "2K+", "number": 2000, "lower_is_better": false, "date": "2026-12-22", "market": "US", "url": "https://example.com/item-a", "source": "你给的"},
+    {"type": "sales", "window": "近 7 天", "scope": "同款", "metric": "日均件数", "object": "示例链接 B", "value": "约 120 件", "number": 120, "lower_is_better": false, "date": "2026-11-30", "market": "US", "url": "https://example.com/item-b", "source": "看到的"},
+    {"type": "sales", "window": "近 7 天", "scope": "同款", "metric": "日均件数", "object": "示例链接 B", "value": "约 180 件", "number": 180, "lower_is_better": false, "date": "2026-12-20", "market": "US", "url": "https://example.com/item-b", "source": "看到的"}
   ],
   "trend": {"call": "说不准", "why": "只看到 10 天，没有去年同期可比"},
   "series": [
@@ -31,7 +31,7 @@
   "against": [{"text": "差评反复提到尺寸偏小", "url": "https://example.com/item-a", "source": "你给的"}],
   "blockers": [],
   "risks": ["外观专利没有查"],
-  "money": {"currency": "USD", "price": 39.9, "cost": 8, "shipping": 6, "fee_rate": 0.05, "refund_rate": 0.08},
+  "money": {"currency": "USD", "price": 39.9, "cost": 8, "shipping": 6, "fee_rate": 0.05, "refund_rate": 0.08, "target_profit": 6, "max_loss": 150},
   "flip": "7 天后两家都停投，就降为先看着",
   "next": ["拍 1 条尺寸实测素材", "核外观专利", "按 3 天测试方案小额测"],
   "paste_request": ""

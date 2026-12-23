@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-from view import door_html, door_text, doors, esc, figure, hero, series, shell, yoy, yoy_text
+from view import after_text, door_html, door_text, doors, esc, figure, hero, linkify, series, shell, versus, yoy, yoy_text
 
 VERDICTS = ("值得测", "先看着", "别碰")
 KINDS = ("投放款", "货架款", "说不准", "两头都有")
@@ -22,6 +22,8 @@ AD_STATUS = ("查到", "没有相关广告", "没查成")
 PASTE = "广告库这页我打不开，麻烦你贴一下，大约 1 分钟：用无痕窗口打开 {} ，全选复制整页文字，连同今天日期发我。"
 SCOPE = ("同款", "同类")
 TREND = ("真在涨", "季节货", "冲过了", "平稳", "说不准")
+WINDOWS = ("近 1 天", "近 7 天", "近 30 天", "此刻榜位", "累计")
+RECENT = 30  # 购买证据超过 30 天就算旧的
 TYPES = {"sales": "购买", "rank": "购买", "search": "搜索", "content": "内容"}
 HYPE = ("必爆", "稳赚", "包爆", "躺赚", "闭眼冲", "百分百")
 STOP_X = 3  # 每条素材的止损倍数：若真实 CPA 刚好保本，花到 3 倍还没出单的概率约 5%（按出单随机独立估算）
@@ -115,6 +117,8 @@ def check(c, base="."):
             e.append("ads.items 有内容时，ads.status 必须是「查到」")
         if ads["status"] == "没查成" and not ads.get("tried"):
             e.append("ads.status 写「没查成」，要在 ads.tried 写明用哪个浏览器开的、卡在哪。网页搜索工具和普通抓取不算开过；Codex 桌面版先用自带浏览器开一次：cua_repl 里写 await cua.createBrowserTab(\"iab\", 网址, { visible: true })")
+        if size(ads.get("tried") or "") > 70:
+            e.append("ads.tried 太长，压到 70 字内，会原样写在卡上")
         if ads["status"] == "没有相关广告" and not (ads.get("keywords") and str(ads.get("url", "")).startswith("http")):
             e.append("说「没有相关广告」，要写清搜过的 keywords 和搜索页 url")
         for i, a in enumerate(items):
@@ -133,6 +137,11 @@ def check(c, base="."):
             past(s.get("date"), f"demand[{i}].date")
             if s.get("type") not in TYPES:
                 e.append(f"demand[{i}].type 只能是 {tuple(TYPES)}")
+            if s.get("type") in ("sales", "rank"):
+                if s.get("window") not in WINDOWS:
+                    e.append(f"demand[{i}].window 只能是 {WINDOWS}：这个数是哪一段的。累计销量、累计评分都写「累计」")
+                if s.get("scope") not in SCOPE:
+                    e.append(f"demand[{i}].scope 要写「同款」或「同类」：和这张卡的品是不是同一件货")
             for k in ("metric", "object", "value", "market"):
                 if not s.get(k):
                     e.append(f"demand[{i}].{k} 必填")
@@ -161,7 +170,7 @@ def check(c, base="."):
         if not isinstance(m, dict):
             e.append("money 必须是对象或 null")
         else:
-            for k in ("price", "cost", "shipping", "fee_rate", "refund_rate"):
+            for k in ("price", "cost", "shipping", "fee_rate", "refund_rate", "target_profit", "max_loss"):
                 if m.get(k) is not None and (not num(m[k]) or m[k] < 0):
                     e.append(f"money.{k} 必须是非负数字，不知道就写 null")
             for k in ("fee_rate", "refund_rate"):
@@ -174,16 +183,40 @@ def check(c, base="."):
     return e
 
 
+HABITS = {"shipping": "运费", "fee_rate": "费率", "refund_rate": "退款率", "target_profit": "每单想留的利润", "max_loss": "最多亏多少"}
+
+
+def habits(c, base="."):
+    """用户存过的常用数（profile.json，放在当前目录或 card.json 旁边）。只补卡里没写的，币种不同就不用。"""
+    path = next((x for x in (os.path.join(base, "profile.json"), "profile.json") if os.path.exists(x)), None)
+    if not path or not isinstance(c.get("money") or {}, dict):
+        return []
+    with open(path, encoding="utf-8") as f:
+        p = json.load(f)
+    m = dict(c.get("money") or {})
+    if not isinstance(p, dict) or p.get("currency", "USD") != m.get("currency", p.get("currency", "USD")):
+        return []
+    used = [k for k in HABITS if m.get(k) is None and p.get(k) is not None]
+    c["money"] = dict(m, currency=p.get("currency", "USD"), **{k: p[k] for k in used}) if used else c.get("money")
+    return [HABITS[k] for k in used]
+
+
 def economics(c):
+    """保本线按不赚不亏算；用户说了每单想留多少利润，止损线就按留完利润之后的数算。"""
     m = c.get("money") or {}
     names = {"price": "售价", "cost": "货成本", "shipping": "每单运费", "fee_rate": "平台和支付费率", "refund_rate": "退款率"}
     miss = [n for k, n in names.items() if m.get(k) is None]
     if miss:
         return {"missing": miss}
     left = m["price"] * (1 - m["fee_rate"] - m["refund_rate"]) - m["cost"] - m["shipping"]
-    r = {"left": left, "cur": m.get("currency", "USD")}
+    keep, most = m.get("target_profit"), m.get("max_loss")
+    r = {"left": left, "cur": m.get("currency", "USD"), "keep": keep, "most": most, "aim": left - (keep or 0)}
     if left > 0:
-        r.update(cpa=left, roas=m["price"] / left, stop=left * STOP_X, budget=left * STOP_X * 3)
+        r.update(cpa=left, roas=m["price"] / left)
+    if left > 0 and r["aim"] > 0:
+        stop = r["aim"] * STOP_X
+        n = 3 if most is None else min(3, int(most // stop))
+        r.update(stop=stop, tests=n, budget=stop * n)
     return r
 
 
@@ -214,14 +247,21 @@ def judge(c):
     good = [a for a in ads if a["source"] in SOLID and not a.get("low_impression")]
     # 文案或素材相同的不同主页，用同一个 operator 名归并，只算一家
     sellers = {str(a.get("operator") or a["advertiser"]).strip().lower() for a in good}
-    kinds = {TYPES[s["type"]] for s in c.get("demand", []) if s["source"] in SOLID and s["market"] == c["market"]}
+    here = [s for s in c.get("demand", []) if s["source"] in SOLID and s["market"] == c["market"]]
+    # 购买证据要同时满足：同一件货、目标市场、最近的。累计评分和同类的销量说明不了现在有人买它
+    bought = [s for s in here if TYPES[s["type"]] == "购买" and s["window"] != "累计" and s["scope"] == "同款" and (today - day(s["date"])).days <= RECENT]
+    kinds = {TYPES[s["type"]] for s in here if TYPES[s["type"]] != "购买"} | ({"购买"} if bought else set())
     if good and (good[0]["days"] >= AD_DAYS_MIN or len(sellers) >= 2):
         kinds.add("投放")
     eco = economics(c)
     verdict, why = c["verdict"], []
     if verdict == "值得测":
+        if not bought:
+            why.append("没看到这件货最近在目标市场有人买，累计评分和同类的销量不算")
         if len(kinds) < 2:
             why.append("看到的独立证据不足两类")
+        if (c.get("trend") or {}).get("call") == "冲过了":
+            why.append("搜索已经冲过了")
         if c["ads"]["status"] == "没查成":
             why.append("广告库没查成，不知道有没有人在投")
         if not [x for x in c.get("against", []) if x["source"] in SOLID]:
@@ -230,6 +270,10 @@ def judge(c):
             why.append("有硬风险没过关")
         if "missing" in eco:
             why.append("保本线缺：" + "、".join(eco["missing"]))
+        elif eco["left"] > 0 >= eco["aim"]:
+            why.append(f"广告前每单只剩 {eco['left']:.2f}，留不出你要的 {eco['keep']:g}")
+        elif eco.get("tests") == 0:
+            why.append(f"你最多能亏 {eco['most']:g}，不够测完 1 条素材（要 {eco['stop']:.0f}）")
         if why:
             verdict = "先看着"
     if "left" in eco and eco["left"] <= 0:
@@ -252,7 +296,7 @@ def latest(c):
 def ad_line(c, j):
     st = c["ads"]["status"]
     if st == "没查成":
-        return "广告库没查成，不代表没人投"
+        return "广告库没查成，不代表没人投" + (f"。卡在：{c['ads']['tried'].rstrip('。')}" if c["ads"].get("tried") else "")
     if st == "没有相关广告":
         return "搜了 " + "、".join(c["ads"]["keywords"]) + "，没看到在投这个品的广告"
     if not j["good"]:
@@ -273,7 +317,15 @@ def heat(c, j, base):
     t = c.get("trend") or {}
     o = [f"{t['call']}：{t['why']}"] if t else []
     o += [f"{s['title']}：{yoy_text(s['points'])}" for s in (series(x, base) for x in c.get("series") or []) if yoy_text(s["points"])]
+    o += [t for t in (after_text(series(x, base)["points"]) for x in c.get("series") or []) if t]
     return o + j["trends"] or ["没有两个日期可比，不知道"]
+
+
+def span(s):
+    """写在数字后面：这个数是哪一段的、是不是同一件货。"""
+    w = s.get("window") or ""
+    t = [x for x in (w if w not in s["metric"] else "", "同类货" if s.get("scope") == "同类" else "") if x]
+    return "，" + "，".join(t) if t else ""
 
 
 def entries(c, j):
@@ -282,13 +334,36 @@ def entries(c, j):
     return doors(c["term"], land, c["market"], c.get("links") or [])
 
 
-def money_line(j):
+def money_lines(j):
+    """第一条是线，后面是说明。"""
     k = j["eco"]
     if "missing" in k:
-        return "算不了，缺：" + "、".join(k["missing"])
+        return ["算不了，缺：" + "、".join(k["missing"])]
+    cur, o = k["cur"], []
     if k["left"] <= 0:
-        return f"每单广告前先亏 {-k['left']:.2f} {k['cur']}"
-    return f"保本 CPA {k['cpa']:.2f} {k['cur']}，保本 ROAS {k['roas']:.2f}。每条素材花到 {k['stop']:.0f} {k['cur']} 还没出单就停，测 3 条最多花 {k['budget']:.0f} {k['cur']}"
+        return [f"每单广告前先亏 {-k['left']:.2f} {cur}"]
+    top = f"保本 CPA {k['cpa']:.2f} {cur}，保本 ROAS {k['roas']:.2f}。"
+    if k["aim"] <= 0:
+        return [top + f"留不出你要的每单 {k['keep']:g} {cur} 利润，先谈成本或提价"]
+    if k["keep"]:
+        top += f"想每单留 {k['keep']:g} {cur}，出一单的广告费要压到 {k['aim']:.2f} {cur} 以内。"
+    top += f"每条素材花到 {k['stop']:.0f} {cur} 还没出单就停"
+    top += f"，测 {k['tests']} 条最多花 {k['budget']:.0f} {cur}" if k["tests"] else f"。你最多能亏 {k['most']:g} {cur}，1 条都测不完，先别开"
+    o.append(top)
+    if k["most"] is not None and 0 < k["tests"] < 3:
+        o.append(f"按你最多能亏 {k['most']:g} {cur} 算，先测 {k['tests']} 条")
+    ask = [t for v, t in ((k["keep"], "每单想留多少利润"), (k["most"], "这次最多亏多少")) if v is None]
+    if ask:
+        o.append("保本是不赚不亏，不是建议你花这么多。告诉我" + "、".join(ask) + "，我把线收紧")
+    if j.get("habits"):
+        o.append("、".join(j["habits"]) + "用的是你存的常用数")
+    return o
+
+
+def request(c):
+    """要用户补的那句话。广告库没查成又没写，就用默认的。"""
+    link = c["ads"].get("url")
+    return c.get("paste_request") or (PASTE.format(link) if link and c["ads"]["status"] == "没查成" else "")
 
 
 def text(c, j, base="."):
@@ -298,7 +373,7 @@ def text(c, j, base="."):
     link = c["ads"].get("url")
     o += ["", f"- **谁在投**：{ad_line(c, j)}" + (f"（[广告库]({link})）" if link else "") + f"。判断：{c['kind']}"]
     if c.get("demand"):
-        o.append("- **有人要吗**：" + "；".join(f"{s['object']} {s['metric']} {s['value']}（[{s['source']}]({s['url']})，{s['date']}）" for s in latest(c)))
+        o.append("- **有人要吗**：" + "；".join(f"{s['object']} {s['metric']} {s['value']}{span(s)}（[{s['source']}]({s['url']})，{s['date']}）" for s in latest(c)))
     else:
         o.append("- **有人要吗**：还没有证据")
     o.append("- **在变热吗**：" + "；".join(heat(c, j, base)))
@@ -310,17 +385,16 @@ def text(c, j, base="."):
         o.append("- **先过这关**：" + "；".join(f"{x['text']}（[{x['source']}]({x['url']})）" for x in c["blockers"]))
     if c.get("risks"):
         o.append("- **要人核实**：" + "；".join(c["risks"]))
-    o += [f"- **投得起吗**：{money_line(j)}", f"- **看到什么就翻案**：{c['flip']}", "", "**明天就做**"]
+    o += [f"- **投得起吗**：{'。'.join(money_lines(j))}", f"- **看到什么就翻案**：{c['flip']}", "", "**明天就做**"]
     o += [f"{i}. {x}" for i, x in enumerate(c["next"], 1)]
-    ask = c.get("paste_request") or (PASTE.format(link) if link and c["ads"]["status"] == "没查成" else "")
-    if ask:
-        o += ["", ask]
+    if request(c):
+        o += ["", request(c)]
     return "\n".join(o)
 
 
 CSS = """.ads{display:grid;gap:18px;margin-top:18px}.ads .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-weight:650}.ads .hd span{color:var(--mute);font-size:13px;font-weight:400}.ads .hd b{font-size:19px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}.ads .br{height:9px;border-radius:9px;background:var(--soft);margin:5px 0 6px}.ads .br i{display:block;height:9px;border-radius:9px;background:linear-gradient(90deg,#2563eb,#6ba6ff);min-width:4px}.ads .low .br i{background:#c3ccda}.ads .go2{margin-top:8px}.ads .go2 a{font-size:12.5px;padding:4px 11px 4px 9px}
 .stop{background:#fff5f4;box-shadow:inset 0 0 0 1.5px #f3b6b1,0 10px 30px -14px rgba(15,27,51,.2)}.stop h2{color:var(--no)}.call{font-size:25px;line-height:1.3;font-weight:800;letter-spacing:-.01em;margin-bottom:6px}.fig{margin-top:18px}.facts{list-style:none;padding:0}.facts li{padding:11px 0;margin:0;border-top:1px solid var(--line)}.facts li:first-child{border:0;padding-top:0}.facts b{display:block;font-size:21px;line-height:1.3;letter-spacing:-.01em}
-.money{background:var(--navy);color:#f7fbff}.money p{font-size:clamp(19px,2.4vw,25px);line-height:1.5;font-weight:650;letter-spacing:-.01em}.down{border-radius:14px;background:#fdf0dc;color:var(--wait);padding:12px 18px;margin:20px 0}"""
+.money{background:var(--navy);color:#f7fbff}.money p{font-size:clamp(19px,2.4vw,25px);line-height:1.5;font-weight:650;letter-spacing:-.01em}.money small{display:block;font-size:15px;line-height:1.6;color:#b9c9e2;margin-top:8px}.down{border-radius:14px;background:#fdf0dc;color:var(--wait);padding:12px 18px;margin:20px 0}"""
 
 
 def page(c, j, base="."):
@@ -354,15 +428,16 @@ def page(c, j, base="."):
         b.append(f'<p class="down">脚本把「{h(c["verdict"])}」改为「{j["verdict"]}」：{h("；".join(j["down"]))}</p>')
     t = c.get("trend")
     b.append(duo(sec("谁在花钱投", f'<p>{h(ad_line(c, j))}{lib}</p>{f"""<div class="ads">{bars}</div>""" if bars else ""}'),
-                 sec("在变热吗", (f'<p class="call">{h(t["call"])}</p><p>{h(t["why"])}</p>' if t else "") + (ul(map(h, j["trends"])) if j["trends"] else "" if t else "<p>没有两个日期可比，不知道</p>") + "".join(figure(x, 370) for x in cs))))
-    b.append(sec("投得起吗", f"<p>{h(money_line(j))}</p>", "money"))
-    b.append(duo(sec("有人要吗", ul([f'<b>{h(s["value"])}</b>{h(s["object"])}，{h(s["metric"])} <span class="src">{h(s["date"])} {a(s)}</span>' for s in latest(c)], k="facts") if c.get("demand") else "<p>还没有证据</p>"),
+                 sec("在变热吗", (f'<p class="call">{h(t["call"])}</p><p>{h(t["why"])}</p>' if t else "") + (ul(map(h, j["trends"])) if j["trends"] else "" if t else "<p>没有两个日期可比，不知道</p>") + "".join(versus(x, 370) + figure(x, 370) for x in cs))))
+    ms = money_lines(j)
+    b.append(sec("投得起吗", f"<p>{h(ms[0])}</p>" + "".join(f"<small>{h(x)}</small>" for x in ms[1:]), "money"))
+    b.append(duo(sec("有人要吗", ul([f'<b>{h(s["value"])}</b>{h(s["object"])}，{h(s["metric"])}{h(span(s))} <span class="src">{h(s["date"])} {a(s)}</span>' for s in latest(c)], k="facts") if c.get("demand") else "<p>还没有证据</p>"),
                  sec("最强反例", ul([f'{h(x["text"])} <span class="src">{a(x)}</span>' for x in c.get("against", [])]) if c.get("against") else "<p>还没找到</p>")))
     b.append(duo(sec("可能的原因", ul(map(h, c["why"]))) if c.get("why") else "", sec("要人核实", ul(map(h, c["risks"]))) if c.get("risks") else ""))
     b.append(sec("明天就做", ul(map(h, c["next"]), "ol", "todo")))
     b.append(sec("看到什么就翻案", f'<p>{h(c["flip"])}</p>'))
-    if c.get("paste_request"):
-        b.append(sec("请你补一下", f'<pre>{h(c["paste_request"])}</pre>'))
+    if request(c):
+        b.append(sec("请你补一下", f"<pre>{linkify(request(c))}</pre>"))
     return shell(f'{c["product"]}爆款卡', head, "".join(b), CSS)
 
 
@@ -378,11 +453,16 @@ def main():
         print(f"读不了 card.json：{x}", file=sys.stderr)
         return 2
     base = os.path.dirname(os.path.abspath(o.card))
+    try:
+        used = habits(c, base)
+    except (OSError, ValueError, TypeError) as x:
+        print(f"读不了 profile.json：{x}", file=sys.stderr)
+        return 2
     errs = check(c, base)
     if errs:
         print("没有出卡，先改这些：\n- " + "\n- ".join(errs), file=sys.stderr)
         return 2
-    j = judge(c)
+    j = dict(judge(c), habits=used)
     if o.output:
         with open(o.output, "w", encoding="utf-8") as f:
             f.write(page(c, j, base))

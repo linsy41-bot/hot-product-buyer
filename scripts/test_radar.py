@@ -124,8 +124,8 @@ class RadarTest(unittest.TestCase):
         r = self.filled()
         self.assertEqual((r["crowded"][0]["word"], r["crowded"][0]["falling"]), ("projector", 1))
         r["crowded"][0]["say"] = ""
-        self.assertTrue(any("扎堆词" in e for e in radar.check(r)))
-        self.assertIn("同款扎堆", radar.text(self.filled()))
+        self.assertTrue(any("常见词" in e for e in radar.check(r)))
+        self.assertIn("词一样，不一定是同一种货", radar.text(self.filled()))
 
     def test_collapsed_product_cannot_be_recommended(self):
         c = {x["raw"]: x for x in self.r["candidates"]}
@@ -187,9 +187,52 @@ class RadarTest(unittest.TestCase):
         r = self.filled()
         for x in r["picks"]:
             x["call"] = "放着看"
-        self.assertIn("没有要先查的品</h1>", radar.page(r))
+        self.assertIn("1 个候选，还差广告没查</h1>", radar.page(r))
+        p = r["picks"][0]
+        keep = p.pop("daily")
+        self.assertIn("1 个候选，还差广告和日销没查</h1>", radar.page(r))
+        p.update(daily=keep)
+        p["evidence"][1]["url"] = "https://www.facebook.com/ads/library/?q=x"
+        self.assertIn("看过了，没有要先查的品</h1>", radar.page(r))
+        self.assertIn("这周没挑出潜力品</h1>", radar.page(dict(r, picks=[])))
         r["picks"][0]["call"] = "先查它"
         self.assertIn(f"先查{r['picks'][0]['zh']}</h1>", radar.page(r))
+
+    def test_no_search_curve_no_cover_lines(self):
+        """2026-12-23 评审的教训：没有搜索数据时，封面拿 Top 10 的件数画线，看着像需求在掉。"""
+        r = self.filled()
+        self.assertNotIn('class="art"', radar.page(r))
+        r["picks"][0]["search"] = {"from": "2026-11-01", "step": 7, "values": [1, 2, 3, 4, 5, 6], "url": "https://example.com/t"}
+        self.assertIn('class="art"', radar.page(r))
+
+    def test_numbers_in_words_are_checked_too(self):
+        """2026-12-23 评审的教训：潜力品说明里的 1,219 件改成 98,765 也能出报告。"""
+        r = self.filled()
+        r["picks"][0]["why"] = "近 7 天约 2,500 件，比前一周 +20%，150 个达人在带，最高一天约 400 件"
+        self.assertEqual(radar.drift(r, self.d), [])
+        for bad in ("近 7 天约 98,765 件", "收入涨 107%", "有 999 个达人在带", "约 9.8 万件"):
+            r["picks"][0]["why"] = bad
+            self.assertIn("没有这个数", "".join(radar.drift(r, self.d)), bad)
+        r = self.filled()
+        r["headline"] = "一天卖 98,765 件"
+        self.assertIn("headline", "".join(radar.drift(r, self.d)))
+        self.assertIn("近 7 天约 2,500 件，收入比前一周 +20%，150 个达人在带，2026 年 12 月 1 日上架", radar.text(self.filled()))
+
+    def test_long_and_short_names_are_the_same_thing(self):
+        """2026-12-23 评审的教训：除尘枪 8 月就上架，因为两家品名长短不同没对上，被写成「刚冲上来」。"""
+        long = "Gray Cordless Electric Dust Cleaner - Portable Specialty Power Tools with 6 Adjustable Speed Gears"
+        self.assertEqual(radar.match({"3-in-1 Cordless High Torque Wrench Power Tools Kit": {}, "Gray Cordless Electric Dust Cleaner": {}}, long), "Gray Cordless Electric Dust Cleaner")
+        self.assertEqual(radar.match({"Magnesium Complex for Women": {}}, "Toplux Magnesium Complex 8 Essential Magnesium Supplement"), "")
+        tea = {"Loaded Tea, 32oz": {"7": {"units": 33454}}, "The Loaded Tea Shop, 1 Packet": {"7": {"units": 900}}}
+        self.assertEqual(radar.match(tea, "Loaded Tea - Single Packet | 32oz Hydration Powder", 33848), "Loaded Tea, 32oz")
+        x = dict(unseen=18, week_units=17331, week_end="2026-12-18", launch="2026-08-31")
+        self.assertIn("7 天榜前 18 名里没看到。另一家榜查得到：到 12-18 那 7 天约 17,331 件，2026 年 8 月 31 日上架", radar.unseen(x))
+        self.assertEqual(radar.usd(dict(price=16.55, list_price=29.8)), "均价 $17，标价 $30")
+
+    def test_disguised_voucher_links_are_junk(self):
+        self.assertTrue(radar.junk("{k Đ-ón.kèm } v-o c h ờ sh op"))
+        for ok in ("Nước giặt quần áo thơm đặc biệt cho bé", "La Milly S กลูต้าลามิลลี่เอส อร่อย", "Infinix Smart 20 HD, (up to 6GB 3GB + 64GB 120Hz Smooth"):
+            self.assertFalse(radar.junk(ok), ok)
 
     def test_recommendation_needs_curve_and_term(self):
         r = self.filled()

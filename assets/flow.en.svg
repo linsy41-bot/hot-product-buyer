@@ -1,90 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 846" width="1000" height="846" role="img" aria-labelledby="t"><title id="t">How Hot Product Buyer works: you ask, it runs four checks on public pages, scripts gate the result, and you get a weekly report, a product card or ad scripts</title>
-<rect width="1000" height="846" fill="#f1f5fa"/>
-<text x="28" y="72" font-family="Menlo,Consolas,monospace" font-size="18" fill="#2d5ec0" font-weight="700" text-anchor="start">01</text>
-<text x="60" y="72" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="20" fill="#10213b" font-weight="700" text-anchor="start">You ask</text>
-<text x="60" y="98" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">No form to fill</text>
-<rect x="228" y="44" width="164" height="54" rx="12" fill="#ebf0f9" stroke="#ebf0f9" stroke-width="2"/>
-<text x="310" y="77" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="15" fill="#2d5ec0" font-weight="700" text-anchor="middle">What is hot now?</text>
-<rect x="404" y="44" width="164" height="54" rx="12" fill="#ebf0f9" stroke="#ebf0f9" stroke-width="2"/>
-<text x="486" y="77" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="15" fill="#2d5ec0" font-weight="700" text-anchor="middle">Is this niche alive?</text>
-<rect x="580" y="44" width="164" height="54" rx="12" fill="#ebf0f9" stroke="#ebf0f9" stroke-width="2"/>
-<text x="662" y="77" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="15" fill="#2d5ec0" font-weight="700" text-anchor="middle">Can I run this?</text>
-<rect x="756" y="44" width="164" height="54" rx="12" fill="#ebf0f9" stroke="#ebf0f9" stroke-width="2"/>
-<text x="838" y="77" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="15" fill="#2d5ec0" font-weight="700" text-anchor="middle">Break down this ad</text>
-<path d="M574 106V154m-7 -7l7 7 7 -7" fill="none" stroke="#2d5ec0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="592" y="135" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">Public pages only, no login</text>
-<text x="28" y="212" font-family="Menlo,Consolas,monospace" font-size="18" fill="#006b5b" font-weight="700" text-anchor="start">02</text>
-<text x="60" y="212" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="20" fill="#10213b" font-weight="700" text-anchor="start">Four checks</text>
-<text x="60" y="238" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">Every fact has a URL</text>
-<rect x="228" y="164" width="164" height="112" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="310" y="195" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#006b5b" font-weight="700" text-anchor="middle">Who is paying</text>
-<path d="M242 209H378" stroke="#dce4ef" stroke-width="2"/>
-<text x="310" y="235" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Meta Ad Library</text>
-<text x="310" y="260" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Google ads lookup</text>
-<rect x="404" y="164" width="164" height="112" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="486" y="195" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#006b5b" font-weight="700" text-anchor="middle">Who is buying</text>
-<path d="M418 209H554" stroke="#dce4ef" stroke-width="2"/>
-<text x="486" y="235" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">TikTok Shop charts</text>
-<text x="486" y="260" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Daily unit curve</text>
-<rect x="580" y="164" width="164" height="112" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="662" y="195" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#006b5b" font-weight="700" text-anchor="middle">Who is looking</text>
-<path d="M594 209H730" stroke="#dce4ef" stroke-width="2"/>
-<text x="662" y="235" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Google Trends</text>
-<text x="662" y="260" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">TikTok hashtags</text>
-<rect x="756" y="164" width="164" height="112" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="838" y="195" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#006b5b" font-weight="700" text-anchor="middle">What can bite</text>
-<path d="M770 209H906" stroke="#dce4ef" stroke-width="2"/>
-<text x="838" y="235" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Patents, lawsuits</text>
-<text x="838" y="260" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Product recalls</text>
-<path d="M574 284V432m-7 -7l7 7 7 -7" fill="none" stroke="#2d5ec0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="592" y="362" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">Scripts fill chart numbers, edits get rejected</text>
-<rect x="228" y="328" width="236" height="60" rx="12" fill="#ffffff" stroke="#a2430d" stroke-width="1.6" stroke-dasharray="6 5"/>
-<text x="346" y="353" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="15" fill="#a2430d" font-weight="700" text-anchor="middle">Page will not open?</text>
-<text x="346" y="375" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="middle">You paste the page text</text>
-<path d="M276 284V320m-7 -7l7 7 7 -7" fill="none" stroke="#4d6180" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M340 320V284m-7 7l7 -7 7 7" fill="none" stroke="#4d6180" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="28" y="486" font-family="Menlo,Consolas,monospace" font-size="18" fill="#a2430d" font-weight="700" text-anchor="start">03</text>
-<text x="60" y="486" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="20" fill="#10213b" font-weight="700" text-anchor="start">Scripts gate it</text>
-<text x="60" y="512" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">No hype gets through</text>
-<rect x="228" y="442" width="164" height="98" rx="12" fill="#f8eee9" stroke="#f8eee9" stroke-width="2"/>
-<text x="310" y="472" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#a2430d" font-weight="700" text-anchor="middle">Same seller</text>
-<text x="310" y="499" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Many pages</text>
-<text x="310" y="521" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">count once</text>
-<rect x="404" y="442" width="164" height="98" rx="12" fill="#f8eee9" stroke="#f8eee9" stroke-width="2"/>
-<text x="486" y="472" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#a2430d" font-weight="700" text-anchor="middle">Past its peak</text>
-<text x="486" y="499" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Falling items</text>
-<text x="486" y="521" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">are not picks</text>
-<rect x="580" y="442" width="164" height="98" rx="12" fill="#f8eee9" stroke="#f8eee9" stroke-width="2"/>
-<text x="662" y="472" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#a2430d" font-weight="700" text-anchor="middle">Thin evidence</text>
-<text x="662" y="499" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Under two kinds,</text>
-<text x="662" y="521" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">downgraded</text>
-<rect x="756" y="442" width="164" height="98" rx="12" fill="#f8eee9" stroke="#f8eee9" stroke-width="2"/>
-<text x="838" y="472" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" fill="#a2430d" font-weight="700" text-anchor="middle">The math</text>
-<text x="838" y="499" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Break-even CPA</text>
-<text x="838" y="521" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">and stop-loss</text>
-<path d="M574 548V596m-7 -7l7 7 7 -7" fill="none" stroke="#2d5ec0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="592" y="577" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">A web page with charts and links, fine on a phone</text>
-<text x="28" y="662" font-family="Menlo,Consolas,monospace" font-size="18" fill="#2d5ec0" font-weight="700" text-anchor="start">04</text>
-<text x="60" y="662" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="20" fill="#10213b" font-weight="700" text-anchor="start">You get</text>
-<text x="60" y="688" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" font-weight="400" text-anchor="start">Plus a chat version</text>
-<rect x="228" y="606" width="221" height="138" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="339" y="638" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="19" fill="#2d5ec0" font-weight="700" text-anchor="middle">Weekly report</text>
-<text x="339" y="669" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Top 10, day and week</text>
-<text x="339" y="695" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Picks with daily curves</text>
-<text x="339" y="721" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Category moves, share</text>
-<rect x="463" y="606" width="221" height="138" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="574" y="638" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="19" fill="#2d5ec0" font-weight="700" text-anchor="middle">Product card</text>
-<text x="574" y="669" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Test, wait or skip</text>
-<text x="574" y="695" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Ads, pages and videos</text>
-<text x="574" y="721" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">Patents and break-even</text>
-<rect x="699" y="606" width="221" height="138" rx="12" fill="#ffffff" stroke="#dce4ef" stroke-width="2"/>
-<text x="809" y="638" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="19" fill="#2d5ec0" font-weight="700" text-anchor="middle">Ad scripts</text>
-<text x="809" y="669" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">How rivals sell it</text>
-<text x="809" y="695" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">3 scripts ready to shoot</text>
-<text x="809" y="721" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#10213b" font-weight="400" text-anchor="middle">3-day test plan</text>
-<path d="M926 675H958V220H930" fill="none" stroke="#4d6180" stroke-width="2" stroke-dasharray="6 5"/><path d="M935 213l-7 7 7 7" fill="none" stroke="#4d6180" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text transform="translate(978 448) rotate(90)" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" fill="#4d6180" text-anchor="middle">Ask again in a few days, see only what changed</text>
-<path d="M28 772H972" stroke="#dce4ef" stroke-width="2"/>
-<text x="28" y="803" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="18" fill="#10213b" font-weight="700" text-anchor="start">The final call is yours</text>
-<text x="28" y="829" font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" fill="#4d6180" font-weight="400" text-anchor="start">It never logs in, orders or launches ads, and gives no legal opinion. Units are third-party estimates</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="818" viewBox="0 0 760 818" role="img" aria-labelledby="title desc">
+  <title id="title">How Hot Product Buyer decides whether a product is worth ad money</title>
+  <desc id="desc">US sample card for a car seat gap filler: ads, purchases, search and patents are checked, scripts merge repeat sellers and compute break-even, and open risk means watch.</desc>
+  <defs>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M0 26V0H26" fill="none" stroke="#263c5e" stroke-width="1.5"/></pattern>
+    <g id="arrow" stroke="#365eb2" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M0 0v25m-10-10 10 10 10-10"/></g>
+  </defs>
+  <rect width="760" height="818" fill="#eff4fa"/>
+  <g font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#10213b">
+    <path fill="#0a1327" d="M0 0H760V105H407l-27 19-27-19H0Z"/>
+    <path fill="url(#grid)" d="M0 0H760V105H0Z"/>
+    <g fill="none" stroke="#91d9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(35 30)">
+      <path d="M8 0h39q8 0 8 8v23q0 8-8 8H27L12 51V39H8q-8 0-8-8V8q0-8 8-8Z"/><path d="M14 19h1m12 0h1m12 0h1" stroke-width="6"/>
+    </g>
+    <text x="117" y="66" fill="white" font-size="37" font-weight="700">Seat gap filler: worth ad money?</text>
+    <g font-weight="700" font-size="31">
+      <text x="29" y="166" fill="#275ab5">01</text><text x="85" y="166">Check public evidence</text>
+      <text x="728" y="165" text-anchor="end" font-size="26" fill="#4a607c" font-weight="500">US · Dec 22, 2026</text>
+    </g>
+    <g fill="#fff" stroke="#d7e2f0" stroke-width="2">
+      <rect x="26" y="188" width="345" height="145" rx="16"/><rect x="389" y="188" width="345" height="145" rx="16"/>
+      <rect x="26" y="348" width="345" height="145" rx="16"/><rect x="389" y="348" width="345" height="145" rx="16"/>
+    </g>
+    <g stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <g transform="translate(51 208)" stroke="#2d5ec0"><rect x="0" y="1" width="35" height="28" rx="6" fill="#e9f1ff"/><path d="m14 9 10 6-10 6Z" fill="#2d5ec0"/></g>
+      <g transform="translate(414 206)" stroke="#00756a"><path d="M3 11h30l2 23H1Z" fill="#e2f6f1"/><path d="M11 15V8a7 7 0 0 1 14 0v7"/></g>
+      <g transform="translate(51 366)" stroke="#a24d10"><circle cx="14" cy="14" r="13" fill="#fff1df"/><path d="m24 24 10 10M7 11l7 6 7-7"/></g>
+      <g transform="translate(415 366)" stroke="#a32c48"><path d="M16 0 31 6v10q0 11-15 19Q1 27 1 16V6Z" fill="#ffedf1"/><path d="M16 9v8m0 6v.5"/></g>
+    </g>
+    <g font-size="29" font-weight="700">
+      <text x="102" y="233" fill="#275ab5">Who runs ads?</text><text x="465" y="233" fill="#00695e">Who is buying?</text>
+      <text x="102" y="393" fill="#954407">Still rising?</text><text x="465" y="393" fill="#a32c48">Any legal risk?</text>
+    </g>
+    <g font-weight="700" font-size="33">
+      <text x="49" y="278">3 similar sellers</text><text x="412" y="278">45 ratings in total</text>
+      <text x="49" y="438">Search down 13%</text><text x="412" y="438">2 patents to clear</text>
+    </g>
+    <g font-size="26" fill="#465c77">
+      <text x="49" y="314">Longest ad: 903 days</text><text x="412" y="314">No recent sales found</text>
+      <text x="49" y="474">Last 4 weeks vs last year</text><text x="412" y="474">Compare your own design</text>
+    </g>
+    <use href="#arrow" x="380" y="504"/>
+    <rect x="26" y="540" width="708" height="76" rx="15" fill="#dfeaff"/>
+    <text x="47" y="589" font-size="30" fill="#275ab5" font-weight="700">02</text>
+    <text x="103" y="589" font-size="30" font-weight="700">Scripts check</text>
+    <path d="M316 559v38" stroke="#abc4ed" stroke-width="2"/>
+    <text x="336" y="587" font-size="24" font-weight="600" fill="#244a90">Merge sellers. No sales, no pass</text>
+    <use href="#arrow" x="380" y="626"/>
+    <rect x="26" y="663" width="708" height="134" rx="17" fill="#0a1327"/>
+    <text x="47" y="715" font-size="30" fill="#91d9ff" font-weight="700">03</text>
+    <text x="103" y="715" fill="#f7fbff" font-size="30" font-weight="700">Card</text>
+    <rect x="210" y="677" width="127" height="51" rx="25.5" fill="#ffc36b"/>
+    <text x="273.5" y="713" font-size="29" font-weight="700" text-anchor="middle">Watch</text>
+    <text x="707" y="713" text-anchor="end" fill="#d3e1f5" font-size="27">Break-even $13.74 / order</text>
+    <text x="380" y="771" font-size="27" font-weight="600" text-anchor="middle" fill="#fff">Ask a patent lawyer first. No ads until it is clear.</text>
+  </g>
 </svg>

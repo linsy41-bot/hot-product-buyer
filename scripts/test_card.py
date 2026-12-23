@@ -24,11 +24,33 @@ class T(unittest.TestCase):
         j = self.v(); self.assertEqual([x["count"] for x in card.rows(j)], [10, 1]); self.assertIn("，共 10 条", card.page(self.c, j)); self.assertIn("另有 1 家拿不准", card.text(self.c, j))
     def test_ok(self):
         j = self.v(); self.assertEqual(j["verdict"], "值得测"); self.assertEqual(j["ads"][0]["days"], 42)
-        self.assertAlmostEqual(j["eco"]["cpa"], 39.9 * .87 - 14); self.assertAlmostEqual(j["eco"]["budget"], j["eco"]["cpa"] * 9)
+        self.assertAlmostEqual(j["eco"]["cpa"], 39.9 * .87 - 14); self.assertAlmostEqual(j["eco"]["stop"], (39.9 * .87 - 14 - 6) * 3); self.assertEqual(j["eco"]["tests"], 3)
+    def test_nobody_buying_is_never_worth_testing(self):
+        """2026-12-23 评审的教训：只有同类广告和搜索，没有任何人买，也放行过「值得测」。"""
+        self.c["demand"] = [dict(self.c["demand"][0], type="search", metric="搜索热度")]; self.c["demand"][0].pop("window")
+        self.assertEqual(self.v()["verdict"], "先看着"); self.assertIn("有人买", "".join(self.v()["down"]))
+        for touch in (dict(window="累计"), dict(scope="同类"), dict(date="2026-11-01"), dict(market="GB"), dict(source="搜到的")):
+            self.c["demand"] = [dict(copy.deepcopy(B)["demand"][0], **touch)]; self.assertEqual(self.v()["verdict"], "先看着", touch)
+        self.c["demand"] = [{k: v for k, v in B["demand"][0].items() if k != "window"}]; self.assertIn("window", "".join(card.check(self.c)))
+    def test_search_past_its_peak_caps_verdict(self):
+        self.c["trend"] = {"call": "冲过了", "why": "掉回来了"}; self.assertEqual(self.v()["verdict"], "先看着")
+    def test_profit_and_loss_limits(self):
+        m = self.c["money"]; m["target_profit"] = 30; self.assertEqual(self.v()["verdict"], "先看着"); self.assertIn("留不出", card.text(self.c, self.v()))
+        m.update(target_profit=6, max_loss=50); j = self.v(); self.assertEqual((j["eco"]["tests"], j["verdict"]), (1, "值得测")); self.assertIn("先测 1 条", card.text(self.c, j))
+        m["max_loss"] = 20; j = self.v(); self.assertEqual((j["eco"]["tests"], j["verdict"]), (0, "先看着")); self.assertIn("1 条都测不完", card.page(self.c, j))
+        m.update(target_profit=None, max_loss=None); j = self.v(); self.assertEqual(j["verdict"], "值得测"); self.assertIn("每单想留多少利润、这次最多亏多少", card.text(self.c, j))
+    def test_saved_habits_fill_the_blanks_only(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "profile.json"), "w", encoding="utf-8") as f: json.dump({"currency": "USD", "shipping": 5, "fee_rate": 0.04, "max_loss": 100}, f)
+            self.c["money"].update(shipping=None, max_loss=None); self.assertEqual(card.habits(self.c, d), ["运费", "最多亏多少"])
+            self.assertEqual((self.c["money"]["shipping"], self.c["money"]["fee_rate"]), (5, 0.05)); self.assertIn("存的常用数", card.text(self.c, dict(self.v(), habits=["运费"])))
+            self.c["money"] = {"currency": "GBP", "price": 9}; self.assertEqual(card.habits(self.c, d), [])
     def test_ad_check_failed_downgrades(self):
         self.c["ads"] = {"status": "没查成", "items": []}; self.assertIn("ads.tried", "".join(card.check(self.c)))  # 没开过浏览器，不许说没查成
         self.c["ads"].update(tried="命令行版，没有浏览器", url="https://www.facebook.com/ads/library/?q=x"); j = self.v()
         self.assertEqual(j["verdict"], "先看着"); self.assertIn("麻烦你贴一下", card.text(self.c, j)); self.assertIn("?q=x", card.text(self.c, j))
+        p = card.page(self.c, j); self.assertIn("卡在：命令行版，没有浏览器", p); self.assertIn('<a href="https://www.facebook.com/ads/library/?q=x"', p[p.index("请你补一下"):])
     def test_missing_money_downgrades(self):
         self.c["money"]["cost"] = None; j = self.v(); self.assertEqual(j["verdict"], "先看着"); self.assertIn("货成本", "".join(j["down"]))
     def test_snippets_do_not_count(self):
@@ -52,7 +74,7 @@ class T(unittest.TestCase):
         old = dict(self.c["demand"][0], date="2026-12-15", number=3000, value="3K+"); self.c["demand"].append(old)
         self.assertIn("降了", self.v()["trends"][0])
     def test_rank_direction(self):
-        s = dict(self.c["demand"][0], type="rank", metric="榜位", number=5, value="#5", lower_is_better=True)
+        s = dict(self.c["demand"][0], type="rank", window="此刻榜位", metric="榜位", number=5, value="#5", lower_is_better=True)
         self.c["demand"] = [s, dict(s, date="2026-12-15", number=50, value="#50")]; self.assertIn("升了", self.v()["trends"][0])
     def test_example_shows_a_trend(self):
         self.c = copy.deepcopy(B); self.assertIn("升了", self.v()["trends"][0])

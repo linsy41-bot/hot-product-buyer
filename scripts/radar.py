@@ -8,7 +8,7 @@
   python3 radar.py render  目录/report.json -o report.html
   python3 radar.py page    研究.md -o 研究.html        # 把写好的研究稿转成手机能看的网页
 
-浏览器打开 AdMapix 三个公开页后，把页面文字存成 目录/today.txt、week.txt、up.txt（没有就跳过）。
+浏览器打开 AdMapix 两个公开页后，把页面文字存成 目录/today.txt、week.txt（没有就跳过）。
 退出码：0 正常；2 有错，没有产出；3 没联上网。
 """
 import argparse
@@ -16,16 +16,18 @@ import csv
 import datetime as dt
 import html
 import json
+import math
 import os
 import re
 import statistics
 import sys
+import unicodedata
 import urllib.request
 
 from card import HYPE, size
-from view import donut, door_html, door_icons, door_text, doors, esc, figure, halves, hero, icon, series, shell, short, yoy, yoy_text
+from view import after_text, donut, door_html, door_icons, door_text, doors, esc, figure, halves, hero, icon, series, shell, short, versus, yoy, yoy_text
 
-UA = "hot-product-buyer/0.6 (personal product research)"
+UA = "hot-product-buyer/0.7 (personal product research)"
 TOK = "https://tokconnect.com/data/"
 DEV = "https://deviantly.ai/trending/"
 ADM = "https://www.admapix.com/tiktok-shop/"
@@ -110,9 +112,38 @@ def words(s):
     return [w for w in re.findall(r"[a-z]{3,}", s.lower()) if w not in STOP]
 
 
-def same(a, b):
-    x, y = set(words(a)[:12]), set(words(b)[:12])
-    return bool(x and y) and len(x & y) >= max(2, 0.6 * min(len(x), len(y)))
+SHOPPY = set("the and with for official shop store women womens men mens kids".split())
+
+
+def alike(long, short):
+    """AdMapix 用完整长标题，TokConnect 用缩短的品名。短名的词八成以上都在长名里，才算同一件货；只对上两个词的，开头的牌子还要一样。"""
+    a, b = ([w for w in re.findall(r"[a-z]{3,}", x.lower()) if w not in SHOPPY] for x in (long, short))
+    hit = len(set(a) & set(b))
+    return hit / len(set(b)) if b and hit >= 0.8 * len(set(b)) and (hit >= 3 or (hit == 2 and a[0] == b[0])) else 0
+
+
+def match(book, raw, week=None, far=3):
+    """在短名里找和这个长名对得上的那一个，找不到返回空。week 是按长名那边算的 7 天件数：同名的有好几个链接时挑件数最接近的，差出 far 倍的不算同一件。"""
+    if raw in book:
+        return raw
+    best = (-9, "")
+    for n in book:
+        k, gap = alike(raw, n), 0.7
+        if k and week and book[n].get("7", {}).get("units"):
+            gap = abs(math.log(week / book[n]["7"]["units"]))
+            if gap > math.log(far):
+                continue
+        if k:
+            best = max(best, (k - gap, n), key=lambda t: (t[0], len(t[1])))
+    return best[1]
+
+
+def junk(name):
+    """不是货的：礼品卡、拍卖，还有把字母拆开躲审查的凑单券链接，例如「v-o c h ờ sh op」。"""
+    if re.search(SKIP, name.lower()):
+        return True
+    t = re.findall(r"[^\W\d_]+", name)
+    return len(t) >= 6 and not re.search(r"\d", name) and all(unicodedata.name(ch, "").startswith("LATIN") for w in t for ch in w) and sum(len(w) <= 2 for w in t) >= 0.7 * len(t)
 
 
 def collect(d):
@@ -132,25 +163,25 @@ def collect(d):
     print(f"取到 {len(FILES) - len(bad)} / {len(FILES)} 份公开榜单，放在 {d}")
     if bad:
         print("没取到：\n- " + "\n- ".join(bad))
-    print("\n接下来用浏览器打开这三页，把页面文字分别存进去（只读这三页，不翻页、不登录、不写抓取脚本）：")
-    for f, u in (("today.txt", "best-sellers?period=daily"), ("week.txt", "best-sellers"), ("up.txt", "trending")):
+    print("\n接下来用浏览器打开这两页，把页面文字分别存进去，要整张榜，别只存前几名（只读这两页，不翻页、不登录、不写抓取脚本）：")
+    for f, u in (("today.txt", "best-sellers?period=daily"), ("week.txt", "best-sellers")):
         print(f"- {f}  {ADM}{u}")
     return 3 if len(bad) == len(FILES) else 0
 
 
 def lookup(d):
-    """品名 → 近 7 天、近 30 天的件数和涨跌，以及商品 ID。新品榜和上升榜自己没有 ID，要靠它补。"""
+    """品名 → 近 7 天、近 30 天的件数、均价和涨跌，以及商品 ID、上架日。新品榜和上升榜自己没有 ID，要靠它补。"""
     out = {}
     for f in [f"c_{c}.csv" for c in CATS]:
         for r in rows(os.path.join(d, f)):
-            x = out.setdefault(r["product"], dict(id=r["tiktok_url"].rsplit("/", 1)[-1]))
-            x[r["window_days"]] = dict(units=number(r["units"]) or 0, growth=number(r["growth_pct"]))
+            x = out.setdefault(r["product"], dict(id=r["tiktok_url"].rsplit("/", 1)[-1], url=r["tiktok_url"], launch=r["launch_date"], creators=number(r["creators"])))
+            x[r["window_days"]] = dict(units=number(r["units"]) or 0, growth=number(r["growth_pct"]), price=number(r["avg_price_usd"]), end=r["window_end"])
     return out
 
 
-def now(book, name, units30=None, launch=None, end=None):
+def now(book, name, units30=None, launch=None, end=None, day=None):
     """最近一周还在不在卖。state：在掉 / 还在卖 / 没查到。"""
-    x = book.get(name, {})
+    x = book.get(match(book, name, day and day * 7, 10), {})
     w = x.get("7")
     if not w:
         return dict(id=x.get("id", ""), state="没查到", say="近 7 天没进品类前 50，要开单品页看；单品页打不开或没数据，就当没查成")
@@ -159,8 +190,8 @@ def now(book, name, units30=None, launch=None, end=None):
         days = min(30, max(7, (dt.date.fromisoformat(end) - dt.date.fromisoformat(launch)).days + 1))
     pace = w["units"] / 7 / (units30 / days) if units30 else None
     bad = (g is not None and g <= -50) or (pace is not None and pace < 0.5)
-    return dict(id=x["id"], state="在掉" if bad else "还在卖",
-                say=f"近 7 天约 {w['units']:,.0f} 件" + ("" if g is None else "，收入比前一周几乎归零" if g <= -99 else f"，收入比前一周 {g:+.0f}%") + ("，冲高已过" if bad else ""))
+    return dict(id=x["id"], state="在掉" if bad else "还在卖", units=w["units"], growth=g,
+                say=f"近 7 天约 {w['units']:,.0f} 件" + ("" if g is None else "，收入比前一周几乎归零" if g <= -99 else "，收入和前一周差不多" if abs(g) < 1 else f"，收入比前一周 {g:+.0f}%") + ("，冲高已过" if bad else ""))
 
 
 def moves(d):
@@ -193,11 +224,11 @@ def trend(d):
 def find(d, terms):
     """在已取到的所有榜里找某类货，例如 wig,nail。按榜列出并汇总，不做结论。"""
     pat = r"(?<![a-z])(" + "|".join(re.escape(t.strip().lower()) for t in terms.split(",") if t.strip()) + r")(?:s|es)?(?![a-z])"
-    total, junk = 0, []
+    total, trash = 0, []
 
     def real(items, key):
-        junk.extend(x[key] for x in items if re.search(SKIP, x[key].lower()))
-        return [x for x in items if not re.search(SKIP, x[key].lower())]
+        trash.extend(x[key] for x in items if junk(x[key]))
+        return [x for x in items if not junk(x[key])]
 
     def pick(r, *keys):
         return next((number(r[k]) for k in keys if number(r.get(k)) is not None), None)
@@ -223,18 +254,18 @@ def find(d, terms):
                 for r in hit[:12]:
                     g = pick(r, "growth_pct", "growth_7d_pct", "growth_30d_pct")
                     print(f"- 第 {r['rank']} 名｜{r['product'][:62]}｜{pick(r, pc):,.0f}｜{pick(r, 'units', 'units_7d', 'units_30d') or 0:,.0f} 件" + (f"｜{g:+.0f}%" if g is not None else "")
-                          + f"｜{r['creators'] or '?'} 个达人｜上架 {r['launch_date']}｜{r.get('tiktok_url', '')}")
+                          + f"｜{int(number(r['creators'])) if number(r['creators']) else '?'} 个达人｜上架 {r['launch_date']}" + (f"｜{r['tiktok_url']}" if r.get("tiktok_url") else ""))
                 if len(hit) > 12:
                     print(f"- 另有 {len(hit) - 12} 个没列")
-        elif f in ("today.txt", "week.txt", "up.txt"):
+        elif f in ("today.txt", "week.txt"):
             day, items = read_board(d, f)
             hit = real([x for x in items if re.search(pat, x["raw"].lower())], "raw")
             total += len(hit)
             print(f"\n{f}（全站前 {len(items)}，数据到 {day}）命中 {len(hit)} 个")
             for x in hit:
                 print(f"- 第 {x['rank']} 名｜{x['raw'][:62]}｜{x['units']:,} 件")
-    if junk:
-        print(f"\n竞拍、直播定制这类不算货，另有 {len(set(junk))} 个：" + "；".join(x[:50] for x in sorted(set(junk))[:4]))
+    if trash:
+        print(f"\n竞拍、直播定制这类不算货，另有 {len(set(trash))} 个：" + "；".join(x[:50] for x in sorted(set(trash))[:4]))
     if not total:
         print("\n榜上没有。货可能太散，没长出大单品：换个叫法再查一次，再看 Google Trends 和广告库，不要直接说「不火」。")
     print(f"\n合计命中 {total} 次，同一商品会在几张榜里重复出现。没上榜只说明没进前几十名，不等于没人买。按整个英文词匹配（含复数），品名没写这个词的会漏。")
@@ -248,7 +279,7 @@ def read_board(d, f):
 
 def top(items, n=10):
     """去掉礼品卡、拍卖这类不是货的，再取前 n 个。"""
-    real = [x for x in items if not re.search(SKIP, x["raw"].lower())]
+    real = [x for x in items if not junk(x["raw"])]
     return real[:n], [x["raw"] for x in items[:n] if x not in real]
 
 
@@ -273,6 +304,8 @@ def build(d, date, prev=None):
         if late is not None and late > 2:
             gaps.append(f"{s['name']}停在 {s['date']}，晚了 {late} 天")
     is7 = "30 天" not in week_src["name"]
+    if week and is7 and len(week) < 30:
+        gaps.append(f"近 7 天榜只存到前 {len(week)} 名，整张有 50 名")
     us, rising, new = (rows(os.path.join(d, f)) for f in ("us.csv", "rising.csv", "new.csv"))
     book = lookup(d)
     if not book:
@@ -281,21 +314,26 @@ def build(d, date, prev=None):
     if prev:
         old = {x["raw"]: x["rank"] for x in json.loads(slurp(prev)).get("week", [])}
 
-    def dress(items):
+    def find_in_book(x, days):
+        """days 是件数的天数：单日件数波动大，放宽到 10 倍；30 天的折成 7 天。"""
+        return book.get(match(book, x["raw"], x["units"] / days * 7, 10 if days == 1 else 3), {})
+
+    def dress(items, days):
         for x in items:
-            hit = next((r for r in us if same(x["raw"], r["product"])), None)
-            x.update(zh="", term="", follow="", note="", flags=flags(x["raw"]), price=number(hit["avg_price_usd"]) if hit else None,
-                     url=hit["tiktok_url"] if hit else "")
+            hit = find_in_book(x, days)
+            avg = hit.get("30") or hit.get("7") or {}
+            x.update(zh="", term="", follow="", note="", flags=flags(x["raw"]), price=avg.get("price"), url=hit.get("url", ""), launch=hit.get("launch") or "",
+                     week_units=hit.get("7", {}).get("units"), week_end=hit.get("7", {}).get("end", ""))
         return items
 
     t10, t_out = top(day)
     w10, w_out = top(week)
-    dress(t10), dress(w10)
+    dress(t10, 1), dress(w10, 7 if is7 else 30)
     if day and week and is7:
         for x in t10:
             w = next((y for y in week if y["raw"] == x["raw"]), None)
             x["speed"] = round(x["units"] / (w["units"] / 7), 2) if w else None
-            x["fresh"] = w is None
+            x["unseen"] = 0 if w else len(week)  # 只说在存下来的前几名里没看到，不推断它刚冲上来
     for i, x in enumerate(w10, 1):
         x["place"] = i
         x["move"] = ("新上榜" if x["raw"] not in old else f"上次第 {old[x['raw']]}") if old else ""
@@ -303,10 +341,10 @@ def build(d, date, prev=None):
     cand = []
 
     def add(name, cat, price, units, span, creators, launch, growth=None, extra=None, steady=None):
-        if re.search(SKIP, name.lower()):
+        if junk(name):
             return
-        # 同一来源里名字不同就是不同的货，不合并；只有跨来源（今日榜对新品榜）才按相似合并
-        c = next((x for x in cand if x["raw"] == name or (extra and same(x["raw"], name))), None)
+        # 同一来源里名字不同就是不同的货，不合并；只有跨来源（今日榜对新品榜）才按长短名合并
+        c = next((x for x in cand if x["raw"] == name or (extra and alike(name, x["raw"]))), None)
         if not c:
             c = dict(raw=name, category=cat, price=price, units=units, span=span, creators=creators, launch=launch, signals=[], flags=flags(name))
             cand.append(c)
@@ -332,10 +370,11 @@ def build(d, date, prev=None):
     if day and week and is7:
         for x in day:
             if not any(y["raw"] == x["raw"] for y in week):
-                add(x["raw"], "", x["list_price"], x["units"], "1 天", None, "", extra="今日榜有、7 天榜没有，刚冲上来")
+                b = find_in_book(x, 1)
+                add(x["raw"], "", x["list_price"], x["units"], "1 天", b.get("creators"), b.get("launch") or "", extra=f"今日榜有，7 天榜前 {len(week)} 名里没看到")
     ends = {r["product"]: r["window_end"] for r in new}
     for c in cand:
-        c["now"] = now(book, c["raw"], c["units"] if c["span"] == "30 天" else None, c["launch"], ends.get(c["raw"]))
+        c["now"] = now(book, c["raw"], c["units"] if c["span"] == "30 天" else None, c["launch"], ends.get(c["raw"]), c["units"] if c["span"] == "1 天" else None)
         c["page"] = PRODUCT + c["now"]["id"] if c["now"]["id"] else ""
         if c["now"]["state"] == "在掉":
             c["flags"].append("在掉")
@@ -369,7 +408,7 @@ def build(d, date, prev=None):
     heat = sorted((dict(category=CATS[c], up=up, of=n, median=round(med, 1), start=a, end=b) for w, med, up, n, c, a, b in moves(d) if w == "7"), key=lambda x: (-x["up"] / x["of"], -x["median"]))
     abroad = []
     for k, zh in MARKETS.items():
-        rs = [r for r in rows(os.path.join(d, f"m_{k}.csv")) if not re.search(SKIP, r["product"].lower())]
+        rs = [r for r in rows(os.path.join(d, f"m_{k}.csv")) if not junk(r["product"])]
         if rs:
             m = {}
             col = next(c for c in rs[0] if c.startswith("revenue_30d"))
@@ -393,7 +432,7 @@ def draft(d, date, prev):
         json.dump(rep, f, ensure_ascii=False, indent=1)
     print(f"草稿：{p}\n今日榜 {len(t10)} 个（{day_src['name']}，{day_src['date']}），本周榜 {len(w10)} 个（{week_src['name']}，{week_src['date']}）")
     print(f"剔掉不是货的：{len(rep['removed'])} 个。候选 {len(cand)} 个，先看前 30。")
-    print("同款扎堆（同一个词出现在 3 个以上候选里，要自己看是不是同一类货）：")
+    print("标题里常见的词（同一个词出现在 3 个以上候选里，词一样不等于同一种货，要自己看）：")
     for c in crowded:
         say = {x["raw"]: x["now"]["say"] for x in cand}
         print(f"- {c['word']}（{len(c['raws'])} 款，{c['falling']} 款在掉）：" + "；".join(f"{x[:45]}〔{say[x]}〕" for x in c["raws"][:6]))
@@ -410,12 +449,12 @@ def drift(r, base):
     if not any(os.path.exists(os.path.join(base, f)) for f in ("today.txt", "week.txt", "dev30.json")):
         return ["report.json 旁边没有原始榜单（today.txt、week.txt 或 dev30.json），核不了数，先跑 collect 和 draft"]
     b, e = build(base, dt.date.fromisoformat(r["date"]))[0], []
-    row = ("raw", "rank", "units", "list_price", "price", "url", "speed", "fresh")
+    row = ("raw", "rank", "units", "list_price", "price", "url", "speed", "unseen", "launch", "week_units", "week_end")
     for k, zh in (("today", "最近一天榜"), ("week", "近 7 天榜")):
         if [[x.get(f) for f in row] for x in r.get(k, [])] != [[x.get(f) for f in row] for x in b[k]]:
             e.append(f"{zh}和原始榜单对不上，重跑 draft，只填空，不改数字和名次")
     if [(c.get("word"), c.get("raws"), c.get("falling")) for c in r.get("crowded", [])] != [(c["word"], c["raws"], c["falling"]) for c in b["crowded"]]:
-        e.append("同款扎堆的词、品名或在掉的款数和原始榜单对不上")
+        e.append("常见词、品名或在掉的款数和原始榜单对不上")
     if [(a.get("market"), a.get("hot"), a.get("date"), a.get("url")) for a in r.get("abroad", [])] != [(a["market"], a["hot"], a["date"], a["url"]) for a in b["abroad"]]:
         e.append("东南亚和拉美的榜单和原始数据对不上")
     for k, zh in (("today_source", "最近一天榜的来源"), ("week_source", "近 7 天榜的来源"), ("category_heat", "品类涨跌"), ("us_category_share_30d", "收入占比"), ("us_top_n", "收入占比的件数"), ("us_top_end", "收入占比的日期"), ("candidates", "候选")):
@@ -423,7 +462,7 @@ def drift(r, base):
             e.append(f"{zh}和原始数据对不上，重跑 draft")
     if any(g not in r.get("gaps", []) for g in b["gaps"]):
         e.append("gaps 里少了脚本写的缺口，不能删")
-    return e
+    return e or made_up(r, base)
 
 
 def check(r, base="."):
@@ -443,7 +482,7 @@ def check(r, base="."):
                 e.append(f"{k} 第 {x['rank']} 名缺 term：买家会搜的英文品名，2 到 4 个词，例如 knee massager，脚本靠它生成看视频、看广告的入口")
     for c in r.get("crowded", []):
         if not c.get("zh") or not c.get("say"):
-            e.append(f"扎堆词 {c['word']} 要写 zh 和 say：是不是同一类货，选没选，为什么")
+            e.append(f"常见词 {c['word']} 要写 zh 和 say：是不是同一种货，选没选，为什么")
     if len(r.get("picks", [])) > 5:
         e.append("picks 最多 5 个")
     for i, p in enumerate(r.get("picks", []), 1):
@@ -507,6 +546,82 @@ def check(r, base="."):
     return e
 
 
+CLAIM = r"(\d[\d,]*(?:\.\d+)?)\s*(万)?\s*(件|个达人|位达人|%)"
+
+
+def said(s):
+    """一句话里的件数、达人数和百分数：[(原文, 数, 有效位)]。"""
+    o = []
+    for m in re.finditer(CLAIM, str(s or "")):
+        n = float(m[1].replace(",", "")) * (10000 if m[2] else 1)
+        o.append((m[0], n, max(1, len(m[1].replace(",", "").replace(".", "").strip("0")))))
+    return o
+
+
+def near(n, digits, pool):
+    """按写出来的位数四舍五入后对得上，就算同一个数。"""
+    cut = lambda v: round(v, digits - 1 - len(str(int(abs(v)))) + 1) if v else 0
+    return any(abs(cut(abs(v)) - n) < 1e-6 or abs(abs(v) - n) <= 0.5 for v in pool)
+
+
+def pool(r, raws=None):
+    """脚本手里真有的数。raws 给了就只算这几件货的。"""
+    ok = lambda x: raws is None or x["raw"] in raws
+    o = []
+    for c in filter(ok, r.get("candidates", [])):
+        w = c.get("now", {})
+        o += [c["units"], c["creators"], w.get("units"), w.get("growth")] + [float(x.replace(",", "")) for t in c["signals"] for x in re.findall(r"\d[\d,]*", t)]
+    for x in filter(ok, r.get("today", []) + r.get("week", [])):
+        o += [x["units"], x.get("week_units")]
+    if raws is None:
+        o += [v for h in r.get("category_heat", []) for v in (h["up"] / h["of"] * 100, h["median"])] + [h["share"] for h in r.get("us_category_share_30d", [])]
+        o += [v for a in r.get("abroad", []) for t in a["top"] for v in (t["units"], t["growth"])]
+    return [v for v in o if v is not None]
+
+
+def seen(p, base):
+    """这个潜力品自己的曲线里有的数，加上和去年同期比的百分比。"""
+    o = []
+    for c in curves(p, base):
+        o += [v for _, v in c["points"] if v is not None]
+        y = yoy(c["points"])
+        o += [(y[0] / y[1] - 1) * 100] if y and y[1] else []
+    return o
+
+
+def made_up(r, base="."):
+    """潜力品和点评里写的件数、达人数、百分数，必须是脚本手里有的。"""
+    e, every = [], pool(r)
+    for p in r.get("picks", []):
+        try:
+            mine = pool(r, p.get("raws") or []) + seen(p, base)
+        except ValueError:
+            continue  # 曲线本身有错，check 已经报了
+        every += mine
+        for k in ("why", "doubt"):
+            e += [f"潜力品「{p.get('zh')}」的 {k} 写了「{t}」，这件货的榜单和曲线里没有这个数。件数、涨跌、达人数由脚本写，这里只写判断" for t, n, d in said(p.get(k)) if not near(n, d, mine)]
+    rest = [("headline", r.get("headline")), ("categories_note", r.get("categories_note"))] + [(f"{k} 的 note", x.get("note")) for k in ("today", "week", "grey", "abroad") for x in r.get(k, [])] + [("常见词的 say", c.get("say")) for c in r.get("crowded", [])]
+    return e + [f"{w} 写了「{t}」，榜单里没有这个数，删掉或改对" for w, s in rest for t, n, d in said(s) if not near(n, d, every)]
+
+
+def facts(r, p):
+    """潜力品的件数、涨跌、达人数、上架日：全部由脚本写。"""
+    by, o = {c["raw"]: c for c in r.get("candidates", [])}, []
+    for raw in p.get("raws") or []:
+        c = by.get(raw)
+        if c:
+            t = [c["now"]["say"] if c["now"]["state"] != "没查到" else f"近 {c['span']}约 {c['units']:,.0f} 件，近 7 天没进品类前 50" if c["span"] != "1 天" else f"最近一天约 {c['units']:,.0f} 件"]
+            t += [f"{c['creators']:,.0f} 个达人在带"] if c["creators"] else []
+            t += [f"{ymd(c['launch'])}上架"] if c["launch"] else []
+            o.append((f"{raw[:28].strip()}：" if len(p["raws"]) > 1 else "") + "，".join(t))
+    return o
+
+
+def ymd(s):
+    d = dt.date.fromisoformat(s)
+    return f"{d.year} 年 {d.month} 月 {d.day} 日"
+
+
 def TERM(t):
     return bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9'&. -]{2,40}", str(t or "")))
 
@@ -530,7 +645,7 @@ def recap(c):
     v = [(d, x) for d, x in c["points"] if x is not None]
     top = max(v, key=lambda t: t[1])
     a = "约 " if c["approx"] else ""
-    return f"{c['title']}：最高 {top[0]:%m-%d} {a}{top[1]:,.0f}，最近 {v[-1][0]:%m-%d} {a}{v[-1][1]:,.0f}" if c["approx"] else f"{c['title']}：最高 {top[0]:%Y-%m} 的 {top[1]:,.0f}，最近 {v[-1][1]:,.0f}" + (f"。{yoy_text(c['points'])}" if yoy_text(c["points"]) else "")
+    return f"{c['title']}：最高 {top[0]:%m-%d} {a}{top[1]:,.0f}，最近 {v[-1][0]:%m-%d} {a}{v[-1][1]:,.0f}" if c["approx"] else f"{c['title']}：最高 {top[0]:%Y-%m} 的 {top[1]:,.0f}，最近 {v[-1][1]:,.0f}" + "".join(f"。{t}" for t in (yoy_text(c["points"]), after_text(c["points"])) if t)
 
 
 def heat_line(r):
@@ -540,14 +655,22 @@ def heat_line(r):
 
 
 def usd(x):
-    return f"约 ${x['price']:.0f}" if x.get("price") else (f"标价 ${x['list_price']:.0f}" if x.get("list_price") and x["list_price"] < 1000 else "价格不明")
+    """均价是第三方按成交估的，标价是页面价，常差一两倍，两个都写。"""
+    t = [f"{k} ${x[f]:.0f}" for k, f in (("均价", "price"), ("标价", "list_price")) if x.get(f) and x[f] < 1000]
+    return "，".join(t) or "价格不明"
 
 
 def speed(x):
-    if x.get("fresh"):
-        return "刚冲上来"
     s = x.get("speed")
     return "" if s is None else ("在加速" if s >= 1.2 else "在减速" if s <= 0.8 else "平稳")
+
+
+def unseen(x):
+    """今日榜有、周榜没有：只说在哪几名里没看到。另一家榜单查得到的，把上架日和件数写出来，免得老货被当成新苗头。"""
+    if not x.get("unseen"):
+        return ""
+    old = f"。另一家榜查得到：到 {x['week_end'][5:]} 那 7 天约 {x['week_units']:,.0f} 件，{ymd(x['launch'])}上架" if x.get("week_units") and x.get("launch") else ""
+    return f"7 天榜前 {x['unseen']} 名里没看到{old}"
 
 
 def gone(c):
@@ -555,7 +678,7 @@ def gone(c):
 
 
 def line(x, unit):
-    return "，".join(t for t in (f"{x['units']:,} 件/{unit}", usd(x), speed(x), x.get("move", ""), x["follow"], x.get("note", "")) if t)
+    return "，".join(t for t in (f"{x['units']:,} 件/{unit}", usd(x), speed(x), x.get("move", ""), x["follow"], x.get("note", ""), unseen(x)) if t)
 
 
 def text(r, base="."):
@@ -564,6 +687,7 @@ def text(r, base="."):
         o.append("**潜力品**")
         for i, p in enumerate(r["picks"], 1):
             o.append(f"{i}. **{p['zh']}｜{p['call']}**。{p['why']}")
+            o += [f"   - 榜单数：{t}" for t in facts(r, p)]
             o += [f"   - {recap(c)}（[原图]({c['url']})）" for c in curves(p, base)]
             o += [f"   - 疑点：{p['doubt']}", f"   - 下一步：{p['next']}", "   - 证据：" + "；".join(f"[{x['text']}]({x['url']})" for x in p["evidence"])]
             o.append("   - 自己看：" + door_text(more(p)))
@@ -577,7 +701,7 @@ def text(r, base="."):
     if r.get("categories_note") or heat_line(r):
         o += ["**哪几类货在涨**"] + [x for x in (r.get("categories_note"), heat_line(r)) if x] + [""]
     if r.get("crowded"):
-        o += ["**同款扎堆**（几家店同时在上的货）"] + [f"- {c['zh']}，{len(c['raws'])} 款{gone(c)}：{c['say']}" for c in r["crowded"]] + [""]
+        o += ["**标题里常见的词**（词一样，不一定是同一种货）"] + [f"- {c['zh']}，{len(c['raws'])} 款{gone(c)}：{c['say']}" for c in r["crowded"]] + [""]
     if r.get("grey"):
         o += ["**功效类，单独看**"] + [f"- {g['zh']}：{g['note']}" for g in r["grey"]] + [""]
     if r.get("abroad"):
@@ -588,8 +712,8 @@ def text(r, base="."):
     return "\n".join(o)
 
 
-MORE = """.pick{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px 40px;padding:28px 0;border-top:1px solid var(--line)}.pick:first-of-type{border:0;padding-top:4px}.pick:last-child{padding-bottom:4px}.pick h3{font-size:25px;line-height:1.25;letter-spacing:-.015em;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
-.pick dl{margin:16px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:15px}.pick dt{color:var(--mute);white-space:nowrap}.pick dd{margin:0}.pick>div>.src{margin-top:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-content:start}.two>.fig:only-child{grid-column:1/-1;max-width:480px}
+MORE = """.pick{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px 40px;padding:28px 0;border-top:1px solid var(--line)}.pick.solo{grid-template-columns:1fr}.pick:first-of-type{border:0;padding-top:4px}.pick:last-child{padding-bottom:4px}.pick h3{font-size:25px;line-height:1.25;letter-spacing:-.015em;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.pick dl{margin:16px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:15px}.pick dt{color:var(--mute);white-space:nowrap}.pick dd{margin:0}.pick>div>.src{margin-top:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-content:start}.two>.fig:only-child{grid-column:1/-1;max-width:480px}.two>.vsfig{grid-column:1/-1}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mute);margin:-6px 0 8px}.key span{display:inline-flex;gap:5px;align-items:center}.key svg{width:14px;height:14px;color:var(--blue)}
 .top{list-style:none;padding:0}.top li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:0 12px;padding:13px 0;margin:0;border-top:1px solid var(--line)}.top li:first-child{border:0}.top .rk{font-size:24px;font-weight:800;line-height:1.15;color:#b3bfd1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.top li:nth-child(-n+3) .rk{color:var(--blue)}
 .top .nm{font-weight:650;line-height:1.4}.top .nm a{color:inherit;text-decoration:underline;text-decoration-color:#b9c9e8;text-underline-offset:4px;text-decoration-thickness:1.5px}.top .nm a:hover{color:var(--blue)}.top .qt{text-align:right;line-height:1.35;font-size:13px;color:var(--mute);white-space:nowrap}.top .qt b{display:block;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em}.top .br{grid-column:2/4;height:7px;border-radius:7px;background:var(--soft);margin:7px 0 8px}.top .br i{display:block;height:7px;border-radius:7px;background:linear-gradient(90deg,#2563eb,#6ba6ff)}
@@ -597,6 +721,22 @@ MORE = """.pick{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);g
 .list{list-style:none;padding:0}.list li{padding:12px 0;margin:0;border-top:1px solid var(--line)}.list li:first-child{border:0;padding-top:0}.list b{display:block;font-size:16px}.list span{color:var(--mute);font-size:14.5px}
 .lands{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.lands a{display:block;border-radius:14px;background:var(--soft);padding:16px 18px;color:var(--ink);font-size:14.5px;line-height:1.6;text-decoration:none}.lands a:hover{background:#eaf0fd}.lands b{display:block;font-size:17px}
 @media(max-width:820px){.pick{grid-template-columns:1fr;gap:20px}}@media(max-width:560px){.two{grid-template-columns:1fr}.top li{grid-template-columns:28px minmax(0,1fr) auto;gap:0 8px}}"""
+
+
+def verdict(r):
+    """封面大字。分清三种：有要先查的、证据没拿齐、看过了都不值得先查。"""
+    ps = r.get("picks") or []
+    first = [p["zh"] for p in ps if p["call"] == "先查它"]
+    if first:
+        return "先查" + "、".join(first)
+    wait = [p for p in ps if p["call"] == "放着看"]
+    ads = [p for p in wait if not any("facebook.com/ads/library" in str(x.get("url", "")) for x in p["evidence"])]
+    days = [p for p in wait if not p.get("daily")]
+    miss = "和".join(t for t, v in (("广告", ads), ("日销", days)) if v)
+    if miss:
+        n = len({p["zh"] for p in ads + days})
+        return f"{n} 个候选，还差{miss}没查"
+    return "看过了，没有要先查的品" if ps else "这周没挑出潜力品"
 
 
 def page(r, base="."):
@@ -609,14 +749,13 @@ def page(r, base="."):
         for i, x in enumerate(items, 1):
             nm = f'<a href="{h(x["url"])}">{h(x["zh"])}</a>' if x.get("url") else h(x["zh"])
             sp = speed(x)
-            tags = "".join(f'<span class="pill{c}">{h(t)}</span>' for t, c in ((x["follow"], " go" if x["follow"] == "能跟" else ""), (sp, " no" if sp in ("在加速", "刚冲上来") else ""), (x.get("move", ""), "")) if t and t != "平稳")
+            tags = "".join(f'<span class="pill{c}">{h(t)}</span>' for t, c in ((x["follow"], " go" if x["follow"] == "能跟" else ""), (sp, " no" if sp == "在加速" else ""), (x.get("move", ""), "")) if t and t != "平稳")
             o.append(f'<li><span class="rk">{i}</span><div class="nm">{nm}</div><div class="qt"><b>{x["units"]:,}</b>{h(usd(x))}</div><div class="br"><i class="grow" style="width:{x["units"] / top * 100:.0f}%"></i></div>'
-                     f'<div class="ft"><p>{tags}{h(x.get("note", ""))}</p>{door_icons(doors(x["term"]))}</div></li>')
+                     f'<div class="ft"><p>{tags}{h("。".join(t for t in (x.get("note", ""), unseen(x)) if t))}</p>{door_icons(doors(x["term"]))}</div></li>')
         key = "".join(f"<span>{icon(t)}{t}</span>" for t in ("TikTok 视频", "Meta 广告", "搜索热度"))
         return f'<div class="key">{key}</div><ol class="top">{"".join(o)}</ol>'
 
     picks = [(p, curves(p, base)) for p in r.get("picks") or []]
-    first = [p["zh"] for p, _ in picks if p["call"] == "先查它"]
     heat = r.get("category_heat") or []
     stats = []
     for p, c in picks:
@@ -630,8 +769,8 @@ def page(r, base="."):
             break
     if heat:
         stats.append((f"{sum(x['up'] * 2 >= x['of'] for x in heat)}/{len(heat)}", "个品类里，至少一半商品在涨"))
-    waves = [[v for _, v in x["points"]] for _, c in picks for x in c if not x["approx"]] or [[v for _, v in x["points"]] for _, c in picks for x in c] or [[x["units"] for x in r[k]] for k in ("week", "today") if r.get(k)]
-    head = hero("爆品周报", f'{r["date"]}，美国为主', "先查" + "、".join(first) if first else "没有要先查的品", r["headline"], stats, waves, "这周的结论")
+    waves = [[v for _, v in x["points"]] for _, c in picks for x in c if not x["approx"]]  # 只画真实搜索曲线，没有就不画
+    head = hero("爆品周报", f'{r["date"]}，美国为主', verdict(r), r["headline"], stats, waves, "这周的结论")
 
     b = [sec("这周就做", '<ol class="todo">' + "".join(f"<li>{h(x)}</li>" for x in r["actions"]) + "</ol>", cls="lift")]
     if picks:
@@ -639,8 +778,8 @@ def page(r, base="."):
         for p, c in picks:
             k = {"先查它": "go", "放着看": "wait", "别碰": "no"}[p["call"]]
             ev = "，".join(f'<a href="{h(x["url"])}" rel="noopener noreferrer">{h(x["text"])}</a>' for x in p["evidence"] if str(x["url"]).startswith("http"))
-            out.append(f'<div class="pick"><div><h3>{h(p["zh"])}<span class="pill {k}">{h(p["call"])}</span></h3><p>{h(p["why"])}</p><dl><dt>疑点</dt><dd>{h(p["doubt"])}</dd><dt>下一步</dt><dd>{h(p["next"])}</dd></dl>'
-                       f'<p class="src">证据：{ev}</p>{door_html(more(p))}</div><div class="two">{"".join(figure(x, 300 if len(c) > 1 else 460) for x in c)}</div></div>')
+            out.append(f'<div class="pick{"" if c else " solo"}"><div><h3>{h(p["zh"])}<span class="pill {k}">{h(p["call"])}</span></h3><p>{h(p["why"])}</p><dl>{"".join(f"<dt>榜单数</dt><dd>{h(t)}</dd>" for t in facts(r, p))}<dt>疑点</dt><dd>{h(p["doubt"])}</dd><dt>下一步</dt><dd>{h(p["next"])}</dd></dl>'
+                       f'<p class="src">证据：{ev}</p>{door_html(more(p))}</div>' + (f'<div class="two">{"".join(figure(x, 300 if len(c) > 1 else 460) for x in c)}{"".join(versus(x, 620, 330) for x in c)}</div>' if c else "") + "</div>")
         b.append(sec("潜力品", "".join(out)))
     x = f'<p class="say">{h(r["categories_note"])}</p>' if r.get("categories_note") else ""
     if heat:
@@ -656,11 +795,11 @@ def page(r, base="."):
             boards.append(sec("近 30 天 Top 10" if thirty else t, table(r[k]), f'件/{"30 天" if thirty else u}，数据到 {h(s["date"])}，来源：<a href="{h(s["url"])}">{h(s["name"])}</a>'))
     b.append(duo(*boards))
     lst = lambda xs: '<ul class="list">' + "".join(f"<li><b>{h(a)}</b><span>{h(c)}</span></li>" for a, c in xs) + "</ul>"
-    b.append(duo(sec("同款扎堆", lst((f'{c["zh"]}，{len(c["raws"])} 款{gone(c)}', c["say"]) for c in r["crowded"])) if r.get("crowded") else "",
+    b.append(duo(sec("标题里常见的词", lst((f'{c["zh"]}，{len(c["raws"])} 款{gone(c)}', c["say"]) for c in r["crowded"]), "词一样，不一定是同一种货") if r.get("crowded") else "",
                  sec("功效类，单独看", lst((g["zh"], g["note"]) for g in r["grey"])) if r.get("grey") else ""))
     if r.get("abroad"):
         b.append(sec("东南亚和拉美", '<div class="lands">' + "".join(f'<a href="{h(a["url"])}"><b>{h(a["market"])}</b>{h(a["note"])}</a>' for a in r["abroad"]) + "</div>", "近 30 天，点开看原榜"))
-    tail = "件数都是第三方按公开销量估的，只适合比大小。「约」是实际成交均价，「标价」是页面价。"
+    tail = "件数都是第三方按公开销量估的，只适合比大小。均价是近 30 天成交估算，标价是页面价，尺寸不同也会有差。"
     if r.get("removed"):
         tail += f"榜单里的礼品卡、拍卖已剔掉 {len(r['removed'])} 个。"
     if r.get("gaps"):
