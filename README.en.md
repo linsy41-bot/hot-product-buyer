@@ -118,7 +118,7 @@ Allow network access and writing to the skills folder when it asks. Then open a 
 | Deviantly public downloads | US 30-day Top 20, used as a fallback<br>Not shown: the latest week |
 | Google Trends | Five years of search interest<br>Not shown: sales |
 | TikTok hashtag pages | How others film the product<br>Not shown: which video sold it |
-| Google Patents, courts, ITC, CPSC | Patent numbers, lawsuits, recalls<br>Not shown: whether your version infringes |
+| Patent, court and recall sites | Google Patents, courts, ITC, CPSC. Patent numbers, lawsuits, recalls<br>Not shown: whether your version infringes |
 
 > Data belongs to each source. Cite the source and follow its terms
 >
