@@ -1,48 +1,69 @@
-**简体中文** · [English](README.en.md)　 /　 [安装](#安装) · [看样例](#看样例) · [能问什么](#能问什么) · [信息来源](#信息从哪来) · [MIT](LICENSE)
+**简体中文** · [English](README.en.md)　 /　 [一句话安装](#一句话安装) · [看样例](#看样例) · [能问什么](#能问什么) · [信息来源](#信息从哪来) · [MIT](LICENSE)
 
 ![Hot Product Buyer，爆款买手：看什么在火，查能不能投](assets/cover.svg)
 
-**爆款买手**是给自己选品、自己投广告的人用的 AI Skill。它只看公开页面，告诉你现在什么在卖、谁在持续花钱投、这个品你投不投得起。不用 API key，装进 Codex 或 Claude Code 就能用。
+**爆款买手**是给自己选品、自己投广告的人用的 AI Skill。它只看公开页面，告诉你现在什么在卖、谁在持续花钱投、这个品你投不投得起。装进 Codex 或 Claude Code 就能用。
 
-| 你想知道 | 你拿到 | 直接这样说 |
-|---|---|---|
-| 现在什么火 | **爆品周报**：Top 10、潜力品、品类涨跌，带趋势图 | `出一份本周爆品周报` |
-| 这个品能不能投 | **爆款卡**：值得测、先看着、别碰三选一，附证据和保本线 | `seat gap filler 能不能投？` |
-| 广告怎么拍 | **素材脚本**：对手怎么说，给你 3 条脚本和 3 天测试方案 | `拆一下这条广告，给我 3 条脚本` |
+## 一句话安装
 
-## 安装
+- 打开 Codex 桌面版或 Claude Code，把这句话发给它
 
-- 需要 Python 3，不用装别的库
-
-**Codex**
-
-```sh
-git clone https://github.com/linsy41-bot/hot-product-buyer.git ~/.agents/skills/hot-product-buyer
+```text
+打开 https://github.com/linsy41-bot/hot-product-buyer ，帮我把这个 Skill 装好
 ```
 
-**Claude Code**
-
-```sh
-git clone https://github.com/linsy41-bot/hot-product-buyer.git ~/.claude/skills/hot-product-buyer
-```
-
-- 不会用命令行：点页面上方绿色的 Code，选 Download ZIP，解压后把文件夹改名为 `hot-product-buyer`，放进上面的 skills 目录
+- 它问能不能联网、能不能写入 skills 文件夹，点允许
 - 装好后新开一个会话，说「出一份本周爆品周报」
 
-> Codex 请用桌面版，在 Plugins 里打开 Browser 和 Computer Use。它问能不能用浏览器或联网，回「可以」；它说广告库打不开，回「用自带浏览器打开」
+<details>
+<summary>给 Agent 看的安装步骤，自己动手装也照这个来</summary>
+
+1. 把整个仓库放进 skills 目录，文件夹名必须是 `hot-product-buyer`
+
+   ```sh
+   # Codex
+   git clone https://github.com/linsy41-bot/hot-product-buyer.git ~/.agents/skills/hot-product-buyer
+   # Claude Code
+   git clone https://github.com/linsy41-bot/hot-product-buyer.git ~/.claude/skills/hot-product-buyer
+   ```
+
+2. 没有 git，就下载 [ZIP](https://github.com/linsy41-bot/hot-product-buyer/archive/refs/heads/main.zip)，解压后把 `hot-product-buyer-main` 改名为 `hot-product-buyer`，再放进去
+3. 已经装过，在那个文件夹里跑 `git pull`；不是用 git 装的，先把旧文件夹移到别处，再重新装
+4. 没有写入权限，向用户要一次授权，不要改放到别的目录
+5. 核对：`SKILL.md` 就在 `hot-product-buyer` 下面一层，并在 `scripts/` 里跑 `python3 -m unittest`，结果是 OK
+6. 告诉用户新开一个会话，说「出一份本周爆品周报」
+
+</details>
+
+> 只需要 Python 3，不用装别的库，不用 API key
 >
-> 命令行版没有浏览器，会请你把页面文字复制过来
+> Codex 请用桌面版，在 Plugins 里打开 Browser 和 Computer Use。它说广告库打不开，回「用自带浏览器打开」。命令行版没有浏览器，会请你把页面文字复制过来
 
 
 ---
 
 ## 看样例
 
-![爆品周报、近 7 天 Top 10、单品爆款卡的真实截图](assets/preview.png)
+[![爆品周报、爆款卡和近 7 天 Top 10 的真实截图](assets/preview.png)](https://linsy41-bot.github.io/hot-product-buyer/examples/real_weekly_2026-12-23/report.html)
 
-- [2026-12-23 爆品周报](examples/real_weekly_2026-12-23/report.html)：量最大的是美妆和塑身，最值得先查的是半头假发
-- [座椅缝隙收纳条爆款卡](examples/real_seat-gap-filler/card.html)：有人连投 903 天，但有专利，结论是先看着
-- 两份都是单个网页文件，下载后用浏览器打开，手机也能看
+| 点开就能看 | 结论 |
+|---|---|
+| [**爆品周报，2026-12-23**](https://linsy41-bot.github.io/hot-product-buyer/examples/real_weekly_2026-12-23/report.html) | 量最大的是美妆和塑身，最值得先查的是半头假发 |
+| [**座椅缝隙收纳条爆款卡**](https://linsy41-bot.github.io/hot-product-buyer/examples/real_seat-gap-filler/card.html) | 有人连投 903 天，但有专利，先看着 |
+
+- 封面上的线条是当期的真实搜索曲线，每一期都不一样
+- 每份报告是一个网页文件，手机也能看，直接转发就行
+
+
+---
+
+## 你能拿到什么
+
+| 你想知道 | 你拿到 | 直接这样说 |
+|---|---|---|
+| 现在什么火 | **爆品周报**：Top 10、潜力品、品类涨跌，带趋势图 | `出一份本周爆品周报` |
+| 这个品能不能投 | **爆款卡**：值得测、先看着、别碰三选一，附证据和保本线 | `seat gap filler 能不能投？` |
+| 广告怎么拍 | **素材脚本**：对手怎么说，给你 3 条脚本和 3 天测试方案 | `拆一下这条广告，给我 3 条脚本` |
 
 
 ---
@@ -106,9 +127,9 @@ git clone https://github.com/linsy41-bot/hot-product-buyer.git ~/.claude/skills/
 
 | 部分 | 实测到哪一步 | 限制 |
 |---|---|---|
-| 爆品周报 | Codex 命令行版跑通过，榜单由人粘贴；Codex 桌面版用 V0.4 自己打开过榜单和广告库 | 桌面版还没用 V0.5 重测 |
-| 爆款卡 | Claude Code 用浏览器查过足部按摩器，判断是季节货 | 按这次反馈改完后，还没有整套重跑 |
-| 脚本 | [54 项单元测试](scripts/)通过 | 只核对数字和规则，不保证判断正确 |
+| 爆品周报 | Codex 命令行版跑通过，榜单由人粘贴；Codex 桌面版用 V0.4 自己打开过榜单和广告库 | 桌面版还没用新版重测 |
+| 爆款卡 | Claude Code 用浏览器查过足部按摩器，判断是季节货 | 按反馈改完后，还没有整套重跑 |
+| 脚本 | [56 项单元测试](scripts/)通过 | 只核对数字和规则，不保证判断正确 |
 
 - 看不到真实成交、花费和利润，件数都是第三方估算，只适合比大小
 - 不能判断侵权，只告诉你该拿哪个专利号去问律师
@@ -120,7 +141,7 @@ git clone https://github.com/linsy41-bot/hot-product-buyer.git ~/.claude/skills/
 
 ## 关于项目
 
-- 由 [linsy41](https://github.com/linsy41) 开发和维护，写给选品和投放都自己来的人
+- 由 [linsy41-bot](https://github.com/linsy41-bot) 开发和维护，写给选品和投放都自己来的人
 - 想改规则，看 `SKILL.md` 和 `references/`；改了脚本，在 `scripts/` 里跑 `python3 -m unittest`
 - 发现数据或判断有错，[提一个 issue](https://github.com/linsy41-bot/hot-product-buyer/issues)，带上商品名和来源网址
 - 代码、规则和文档采用 [MIT 许可](LICENSE)；样例和预览图里的第三方数据不在 MIT 范围内

@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-from view import STYLE, door_html, door_text, doors, figure, series, yoy, yoy_text
+from view import door_html, door_text, doors, esc, figure, hero, series, shell, yoy, yoy_text
 
 VERDICTS = ("值得测", "先看着", "别碰")
 KINDS = ("投放款", "货架款", "说不准", "两头都有")
@@ -318,50 +318,52 @@ def text(c, j, base="."):
     return "\n".join(o)
 
 
-CSS = """:root{--ink:#1d1b18;--mute:#746d63;--line:#e2dbcf;--bg:#f6f2ea;--card:#fffdf8;--go:#17663f;--wait:#96600a;--no:#a5281f}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
-main{max-width:720px;margin:0 auto;padding:28px 18px 48px}.top{display:flex;justify-content:space-between;gap:18px;align-items:flex-start}
-h1{font-size:26px;line-height:1.3;margin:4px 0 0}.meta,.src{color:var(--mute);font-size:13px}.v{flex:none;font-size:22px;font-weight:700;border:3px solid;border-radius:8px;padding:6px 14px}
-.go{color:var(--go)}.wait{color:var(--wait)}.no{color:var(--no)}.lead{font-size:20px;line-height:1.5;margin:20px 0}.down{border-left:4px solid var(--wait);padding:4px 12px;margin:0 0 20px}
-section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}h2{font-size:15px;margin:0 0 8px}p,ul,ol{margin:0}ul,ol{padding-left:1.25em}li+li{margin-top:6px}
-.stop{border-color:var(--no)}.stop h2{color:var(--no)}.bar{margin-top:12px}.bar div{display:flex;justify-content:space-between;gap:12px;font-size:14px}.bar .go2{justify-content:flex-start;gap:4px 14px;font-size:13px;margin-top:2px}.bar i{display:block;height:10px;border-radius:0 4px 4px 0;background:#2f6f9f;margin-top:3px;min-width:3px}.bar.low i{background:#c9c1b4}
-a{color:#1f5f8f;overflow-wrap:anywhere}.big{font-size:20px;font-weight:650}pre{white-space:pre-wrap;font:inherit;margin:0}"""
+CSS = """.ads{display:grid;gap:18px;margin-top:18px}.ads .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-weight:650}.ads .hd span{color:var(--mute);font-size:13px;font-weight:400}.ads .hd b{font-size:19px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}.ads .br{height:9px;border-radius:9px;background:var(--soft);margin:5px 0 6px}.ads .br i{display:block;height:9px;border-radius:9px;background:linear-gradient(90deg,#2563eb,#6ba6ff);min-width:4px}.ads .low .br i{background:#c3ccda}.ads .go2{margin-top:8px}.ads .go2 a{font-size:12.5px;padding:4px 11px 4px 9px}
+.stop{background:#fff5f4;box-shadow:inset 0 0 0 1.5px #f3b6b1,0 10px 30px -14px rgba(15,27,51,.2)}.stop h2{color:var(--no)}.call{font-size:25px;line-height:1.3;font-weight:800;letter-spacing:-.01em;margin-bottom:6px}.fig{margin-top:18px}.facts{list-style:none;padding:0}.facts li{padding:11px 0;margin:0;border-top:1px solid var(--line)}.facts li:first-child{border:0;padding-top:0}.facts b{display:block;font-size:21px;line-height:1.3;letter-spacing:-.01em}
+.money{background:var(--navy);color:#f7fbff}.money p{font-size:clamp(19px,2.4vw,25px);line-height:1.5;font-weight:650;letter-spacing:-.01em}.down{border-radius:14px;background:#fdf0dc;color:var(--wait);padding:12px 18px;margin:20px 0}"""
 
 
 def page(c, j, base="."):
-    h = lambda s: html.escape(str(s), quote=True)
+    h = esc
     a = lambda x: f'<a href="{h(x["url"])}" rel="noopener noreferrer">{h(x["source"])}</a>'
     cls = {"值得测": "go", "先看着": "wait", "别碰": "no"}[j["verdict"]]
-    sec = lambda t, b: f"<section><h2>{t}</h2>{b}</section>"
-    ul = lambda xs, tag="ul": f"<{tag}>" + "".join(f"<li>{x}</li>" for x in xs) + f"</{tag}>"
+    sec = lambda t, b, k="": f'<section{f" class={k}" if k else ""}><h2>{t}</h2>{b}</section>'
+    duo = lambda *x: "".join(x) if len([y for y in x if y]) < 2 else f'<div class="duo">{"".join(x)}</div>'
+    ul = lambda xs, tag="ul", k="": f'<{tag}{f" class={k}" if k else ""}>' + "".join(f"<li>{x}</li>" for x in xs) + f"</{tag}>"
     top = max([x["days"] for x in j["ads"]] or [1]) or 1
     bars = "".join(
-        f'<div class="bar{" low" if x.get("low_impression") or x["source"] not in SOLID else ""}"><div><span>{h(x["advertiser"])}'
-        f'{"，多版本" if x.get("multi_version") else ""}{"，低展示" if x.get("low_impression") else ""}{"，共 %d 条" % x["count"] if x["count"] > 1 else ""}</span>'
-        f'<span>{x["days"]} 天 {a(x)}</span></div><i style="width:{max(1, round(x["days"] / top * 100))}%"></i>'
+        f'<div{" class=low" if x.get("low_impression") or x["source"] not in SOLID else ""}><div class="hd"><div>{h(x["advertiser"])}'
+        f'<span>{"，多版本" if x.get("multi_version") else ""}{"，低展示" if x.get("low_impression") else ""}{"，共 %d 条" % x["count"] if x["count"] > 1 else ""}</span></div>'
+        f'<div><b>{x["days"]} 天</b> <span>{a(x)}</span></div></div><div class="br"><i class="grow" style="width:{max(1, round(x["days"] / top * 100))}%"></i></div>'
         f'<span class="src">{h(x.get("angle", ""))}</span>{door_html([(t, u) for t, u in doors("", x.get("landing", ""), c["market"])])}</div>' for x in rows(j)[:8])
     lib = f' <a href="{h(c["ads"]["url"])}">打开广告库</a>' if str(c["ads"].get("url", "")).startswith("http") else ""
-    b = [f'<div class="top"><div><div class="meta">{h(c["market"])}，{h(c["checked_on"])}，{h(c["kind"])}</div><h1>{h(c["product"])}</h1></div><div class="v {cls}">{j["verdict"]}</div></div>',
-         f'<p class="lead">{h(c["headline"])}</p>']
+    cs = [series(x, base) for x in c.get("series") or []]
+    stats = [(f"{j['good'][0]['days']} 天", "投得最久的一条广告"), (f"{j['sellers']} 家", "正在花钱投")] if j["good"] else []
+    y = next((yoy(x["points"]) for x in cs if yoy(x["points"])), None)
+    if y and y[1]:
+        stats.append((f"{(y[0] / y[1] - 1) * 100:+.0f}%", "搜索，和去年同期比"))
+    if j["eco"].get("cpa") and j["eco"].get("left", 0) > 0:
+        stats.append((f"{j['eco']['cpa']:.2f} {j['eco']['cur']}", "保本 CPA"))
+    head = hero("爆款卡", f'{c["market"]}，{c["checked_on"]}，{c["kind"]}', c["product"], c["headline"], stats, [[v for _, v in x["points"]] for x in cs], badge=(j["verdict"], cls))
+    b = []
+    if c.get("blockers"):
+        b.append(sec("先过这关", ul([f'{h(x["text"])} <span class="src">{a(x)}</span>' for x in c["blockers"]]), "stop"))
+    b.append(sec("自己点开看", door_html(entries(c, j))))
+    b[0] = b[0].replace('<section class=stop>', '<section class="stop lift">', 1).replace("<section>", "<section class=lift>", 1)
     if j["down"]:
         b.append(f'<p class="down">脚本把「{h(c["verdict"])}」改为「{j["verdict"]}」：{h("；".join(j["down"]))}</p>')
-    if c.get("blockers"):
-        b.append('<section class="stop"><h2>先过这关</h2>' + ul([f'{h(x["text"])} <span class="src">{a(x)}</span>' for x in c["blockers"]]) + "</section>")
-    b.append(sec("谁在花钱投", f"<p>{h(ad_line(c, j))}{lib}</p>{bars}"))
-    b.append(sec("有人要吗", ul([f'{h(s["object"])}，{h(s["metric"])}：<b>{h(s["value"])}</b> <span class="src">{h(s["date"])} {a(s)}</span>' for s in latest(c)]) if c.get("demand") else "<p>还没有证据</p>"))
-    b.append(sec("在变热吗", (f'<p class="big">{h(c["trend"]["call"])}</p><p>{h(c["trend"]["why"])}</p>' if c.get("trend") else "") + (ul(map(h, j["trends"])) if j["trends"] else "" if c.get("trend") else "<p>没有两个日期可比，不知道</p>") + "".join(figure(series(x, base)) for x in c.get("series") or [])))
-    b.append(sec("自己点开看", door_html(entries(c, j))))
-    if c.get("why"):
-        b.append(sec("可能的原因", ul(map(h, c["why"]))))
-    b.append(sec("最强反例", ul([f'{h(x["text"])} <span class="src">{a(x)}</span>' for x in c.get("against", [])]) if c.get("against") else "<p>还没找到</p>"))
-    if c.get("risks"):
-        b.append(sec("要人核实", ul(map(h, c["risks"]))))
-    b.append(sec("投得起吗", f'<p class="big">{h(money_line(j))}</p>'))
+    t = c.get("trend")
+    b.append(duo(sec("谁在花钱投", f'<p>{h(ad_line(c, j))}{lib}</p>{f"""<div class="ads">{bars}</div>""" if bars else ""}'),
+                 sec("在变热吗", (f'<p class="call">{h(t["call"])}</p><p>{h(t["why"])}</p>' if t else "") + (ul(map(h, j["trends"])) if j["trends"] else "" if t else "<p>没有两个日期可比，不知道</p>") + "".join(figure(x, 370) for x in cs))))
+    b.append(sec("投得起吗", f"<p>{h(money_line(j))}</p>", "money"))
+    b.append(duo(sec("有人要吗", ul([f'<b>{h(s["value"])}</b>{h(s["object"])}，{h(s["metric"])} <span class="src">{h(s["date"])} {a(s)}</span>' for s in latest(c)], k="facts") if c.get("demand") else "<p>还没有证据</p>"),
+                 sec("最强反例", ul([f'{h(x["text"])} <span class="src">{a(x)}</span>' for x in c.get("against", [])]) if c.get("against") else "<p>还没找到</p>")))
+    b.append(duo(sec("可能的原因", ul(map(h, c["why"]))) if c.get("why") else "", sec("要人核实", ul(map(h, c["risks"]))) if c.get("risks") else ""))
+    b.append(sec("明天就做", ul(map(h, c["next"]), "ol", "todo")))
     b.append(sec("看到什么就翻案", f'<p>{h(c["flip"])}</p>'))
-    b.append(sec("明天就做", ul(map(h, c["next"]), "ol")))
     if c.get("paste_request"):
         b.append(sec("请你补一下", f'<pre>{h(c["paste_request"])}</pre>'))
-    return f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{h(c["product"])}爆款卡</title><style>{CSS}{STYLE}</style></head><body><main>{"".join(b)}</main></body></html>'
+    return shell(f'{c["product"]}爆款卡', head, "".join(b), CSS)
 
 
 def main():

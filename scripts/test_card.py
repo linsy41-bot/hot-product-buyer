@@ -16,6 +16,9 @@ class T(unittest.TestCase):
         self.c["trend"] = {"call": "真在涨", "why": "比上周高"}; self.assertIn("没比去年高", "".join(card.check(self.c)))
         self.c["trend"]["call"] = "季节货"; j = self.v()
         self.assertIn("季节货：比上周高", card.text(self.c, j)); self.assertIn("去年同期 90", card.text(self.c, j)); self.assertIn("去年同期 90", card.page(self.c, j))
+    def test_cover_shows_verdict_first(self):
+        j = self.v(); p = card.page(self.c, j)
+        self.assertLess(p.index(f'>{j["verdict"]}</span><h1>'), p.index("谁在花钱投")); self.assertIn("投得最久的一条广告", p)
     def test_one_row_per_seller(self):
         a = self.c["ads"]["items"][0]; self.c["ads"]["items"] = [dict(a, started_on=f"2026-11-{d}") for d in range(10, 20)] + self.c["ads"]["items"][1:]
         j = self.v(); self.assertEqual([x["count"] for x in card.rows(j)], [10, 1]); self.assertIn("，共 10 条", card.page(self.c, j)); self.assertIn("另有 1 家拿不准", card.text(self.c, j))

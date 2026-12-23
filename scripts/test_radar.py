@@ -183,6 +183,14 @@ class RadarTest(unittest.TestCase):
             self.assertIn(s, t)
         self.assertLess(t.index("这周就做"), t.index("Top 10"))
 
+    def test_cover_leads_with_the_conclusion(self):
+        r = self.filled()
+        for x in r["picks"]:
+            x["call"] = "放着看"
+        self.assertIn("没有要先查的品</h1>", radar.page(r))
+        r["picks"][0]["call"] = "先查它"
+        self.assertIn(f"先查{r['picks'][0]['zh']}</h1>", radar.page(r))
+
     def test_recommendation_needs_curve_and_term(self):
         r = self.filled()
         del r["picks"][0]["daily"]

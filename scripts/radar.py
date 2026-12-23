@@ -22,10 +22,10 @@ import statistics
 import sys
 import urllib.request
 
-from card import CSS, HYPE, size
-from view import STYLE, donut, door_html, door_text, doors, figure, halves, series, yoy_text
+from card import HYPE, size
+from view import donut, door_html, door_icons, door_text, doors, esc, figure, halves, hero, icon, series, shell, short, yoy, yoy_text
 
-UA = "hot-product-buyer/0.5 (personal product research)"
+UA = "hot-product-buyer/0.6 (personal product research)"
 TOK = "https://tokconnect.com/data/"
 DEV = "https://deviantly.ai/trending/"
 ADM = "https://www.admapix.com/tiktok-shop/"
@@ -588,62 +588,84 @@ def text(r, base="."):
     return "\n".join(o)
 
 
-MORE = """table{border-collapse:collapse;width:100%;font-size:14px}td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}tr:first-child td{border-top:0}
-td.n{width:1.8em;color:var(--mute);text-align:right}td.u{text-align:right;white-space:nowrap}.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-right:4px;color:var(--mute)}
-.tag.go{color:var(--go);border-color:var(--go)}.tag.up{color:var(--no);border-color:var(--no)}.pick+.pick{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}.pick b{font-size:17px}
-td .u2{display:block;height:6px;border-radius:0 3px 3px 0;background:#257de0;margin:5px 0 2px}td .go2{margin-top:2px;gap:2px 12px}.two{display:flex;flex-wrap:wrap;gap:0 24px}.two>.fig{flex:1 1 280px;min-width:0;max-width:400px}"""
+MORE = """.pick{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px 40px;padding:28px 0;border-top:1px solid var(--line)}.pick:first-of-type{border:0;padding-top:4px}.pick:last-child{padding-bottom:4px}.pick h3{font-size:25px;line-height:1.25;letter-spacing:-.015em;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.pick dl{margin:16px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:15px}.pick dt{color:var(--mute);white-space:nowrap}.pick dd{margin:0}.pick>div>.src{margin-top:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-content:start}.two>.fig:only-child{grid-column:1/-1;max-width:480px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mute);margin:-6px 0 8px}.key span{display:inline-flex;gap:5px;align-items:center}.key svg{width:14px;height:14px;color:var(--blue)}
+.top{list-style:none;padding:0}.top li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:0 12px;padding:13px 0;margin:0;border-top:1px solid var(--line)}.top li:first-child{border:0}.top .rk{font-size:24px;font-weight:800;line-height:1.15;color:#b3bfd1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.top li:nth-child(-n+3) .rk{color:var(--blue)}
+.top .nm{font-weight:650;line-height:1.4}.top .nm a{color:inherit;text-decoration:underline;text-decoration-color:#b9c9e8;text-underline-offset:4px;text-decoration-thickness:1.5px}.top .nm a:hover{color:var(--blue)}.top .qt{text-align:right;line-height:1.35;font-size:13px;color:var(--mute);white-space:nowrap}.top .qt b{display:block;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em}.top .br{grid-column:2/4;height:7px;border-radius:7px;background:var(--soft);margin:7px 0 8px}.top .br i{display:block;height:7px;border-radius:7px;background:linear-gradient(90deg,#2563eb,#6ba6ff)}
+.top .ft{grid-column:2/4;display:flex;gap:10px;align-items:center;font-size:13.5px;color:var(--mute)}.top .ft p{flex:1;min-width:0;line-height:1.5}.top .pill{font-size:12px;padding:1px 9px;margin-right:5px}.ic{display:flex;gap:6px;flex:none}.ic a{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#eaf0fd;color:#1d4fc4}.ic a:hover{background:var(--blue);color:#fff}.ic svg{width:15px;height:15px}
+.list{list-style:none;padding:0}.list li{padding:12px 0;margin:0;border-top:1px solid var(--line)}.list li:first-child{border:0;padding-top:0}.list b{display:block;font-size:16px}.list span{color:var(--mute);font-size:14.5px}
+.lands{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.lands a{display:block;border-radius:14px;background:var(--soft);padding:16px 18px;color:var(--ink);font-size:14.5px;line-height:1.6;text-decoration:none}.lands a:hover{background:#eaf0fd}.lands b{display:block;font-size:17px}
+@media(max-width:820px){.pick{grid-template-columns:1fr;gap:20px}}@media(max-width:560px){.two{grid-template-columns:1fr}.top li{grid-template-columns:28px minmax(0,1fr) auto;gap:0 8px}}"""
 
 
 def page(r, base="."):
-    h = lambda s: html.escape(str(s), quote=True)
-    sec = lambda t, b, s="": f'<section><h2>{t}</h2>{b}{s}</section>'
-    src = lambda s: f'<p class="src">来源：<a href="{h(s["url"])}">{h(s["name"])}</a>，数据到 {h(s["date"])}。蓝条是件数，和第 1 名比长短</p>'
-    ul = lambda xs, tag="ul": f"<{tag}>" + "".join(f"<li>{x}</li>" for x in xs) + f"</{tag}>"
+    h = esc
+    sec = lambda t, b, say="", cls="": f'<section{f" class={cls}" if cls else ""}><h2>{t}</h2>{f"""<p class="say">{say}</p>""" if say else ""}{b}</section>'
+    duo = lambda *x: "".join(x) if len([y for y in x if y]) < 2 else f'<div class="duo">{"".join(x)}</div>'
 
-    def table(items, unit):
+    def table(items):
         o, top = [], max(x["units"] for x in items)
         for i, x in enumerate(items, 1):
             nm = f'<a href="{h(x["url"])}">{h(x["zh"])}</a>' if x.get("url") else h(x["zh"])
             sp = speed(x)
-            tags = "".join(f'<span class="tag{c}">{h(t)}</span>' for t, c in ((x["follow"], " go" if x["follow"] == "能跟" else ""), (sp, " up" if sp in ("在加速", "刚冲上来") else ""), (x.get("move", ""), "")) if t)
-            o.append(f'<tr><td class="n">{i}</td><td>{nm}<span class="u2" style="width:{x["units"] / top * 100:.0f}%"></span>{tags}<span class="src">{h(x.get("note", ""))}</span>{door_html(doors(x["term"]))}</td>'
-                     f'<td class="u">{x["units"]:,}<br><span class="src">件/{unit}<br>{h(usd(x))}</span></td></tr>')
-        return f'<table>{"".join(o)}</table>'
+            tags = "".join(f'<span class="pill{c}">{h(t)}</span>' for t, c in ((x["follow"], " go" if x["follow"] == "能跟" else ""), (sp, " no" if sp in ("在加速", "刚冲上来") else ""), (x.get("move", ""), "")) if t and t != "平稳")
+            o.append(f'<li><span class="rk">{i}</span><div class="nm">{nm}</div><div class="qt"><b>{x["units"]:,}</b>{h(usd(x))}</div><div class="br"><i class="grow" style="width:{x["units"] / top * 100:.0f}%"></i></div>'
+                     f'<div class="ft"><p>{tags}{h(x.get("note", ""))}</p>{door_icons(doors(x["term"]))}</div></li>')
+        key = "".join(f"<span>{icon(t)}{t}</span>" for t in ("TikTok 视频", "Meta 广告", "搜索热度"))
+        return f'<div class="key">{key}</div><ol class="top">{"".join(o)}</ol>'
 
-    b = [f'<div class="meta">{h(r["date"])}，美国为主</div><h1>爆品周报</h1><p class="lead">{h(r["headline"])}</p>', sec("这周就做", ul(map(h, r["actions"]), "ol"))]
-    if r.get("picks"):
+    picks = [(p, curves(p, base)) for p in r.get("picks") or []]
+    first = [p["zh"] for p, _ in picks if p["call"] == "先查它"]
+    heat = r.get("category_heat") or []
+    stats = []
+    for p, c in picks:
+        y = next((yoy(x["points"]) for x in c if not x["approx"] and yoy(x["points"])), None)
+        if p["call"] == "先查它" and y and y[1]:
+            stats.append((f"{(y[0] / y[1] - 1) * 100:+.0f}%", f"{p['zh']}的搜索，和去年同期比"))
+            break
+    for k, t in (("week", "30 天" if "30 天" in (r.get("week_source") or {}).get("name", "") else "7 天"), ("today", "一天")):
+        if r.get(k):
+            stats.append((f"{short(round(r[k][0]['units'], -3 if r[k][0]['units'] >= 10000 else 0))}件", f"{r[k][0]['zh']}，最近 {t}卖得最多"))
+            break
+    if heat:
+        stats.append((f"{sum(x['up'] * 2 >= x['of'] for x in heat)}/{len(heat)}", "个品类里，至少一半商品在涨"))
+    waves = [[v for _, v in x["points"]] for _, c in picks for x in c if not x["approx"]] or [[v for _, v in x["points"]] for _, c in picks for x in c] or [[x["units"] for x in r[k]] for k in ("week", "today") if r.get(k)]
+    head = hero("爆品周报", f'{r["date"]}，美国为主', "先查" + "、".join(first) if first else "没有要先查的品", r["headline"], stats, waves, "这周的结论")
+
+    b = [sec("这周就做", '<ol class="todo">' + "".join(f"<li>{h(x)}</li>" for x in r["actions"]) + "</ol>", cls="lift")]
+    if picks:
         out = []
-        for p in r["picks"]:
-            c = {"先查它": "go", "放着看": "wait", "别碰": "no"}[p["call"]]
+        for p, c in picks:
+            k = {"先查它": "go", "放着看": "wait", "别碰": "no"}[p["call"]]
             ev = "，".join(f'<a href="{h(x["url"])}" rel="noopener noreferrer">{h(x["text"])}</a>' for x in p["evidence"] if str(x["url"]).startswith("http"))
-            out.append(f'<div class="pick"><b>{h(p["zh"])}</b> <b class="{c}">{h(p["call"])}</b><p>{h(p["why"])}</p><div class="two">{"".join(map(figure, curves(p, base)))}</div><p>疑点：{h(p["doubt"])}</p><p>下一步：{h(p["next"])}</p>'
-                       f'<p class="src">证据：{ev}</p>{door_html(more(p))}</div>')
+            out.append(f'<div class="pick"><div><h3>{h(p["zh"])}<span class="pill {k}">{h(p["call"])}</span></h3><p>{h(p["why"])}</p><dl><dt>疑点</dt><dd>{h(p["doubt"])}</dd><dt>下一步</dt><dd>{h(p["next"])}</dd></dl>'
+                       f'<p class="src">证据：{ev}</p>{door_html(more(p))}</div><div class="two">{"".join(figure(x, 300 if len(c) > 1 else 460) for x in c)}</div></div>')
         b.append(sec("潜力品", "".join(out)))
-    if r.get("categories_note") or r.get("category_heat"):
-        x = f'<p>{h(r["categories_note"])}</p>' if r.get("categories_note") else ""
-        if r.get("category_heat"):
-            c = r["category_heat"]
-            x += f'<div class="fig"><figcaption>{h(heat_line(r))}</figcaption>{halves([(k["category"], k["up"], k["of"]) for k in c])}<p class="src">每类看收入前 50 名，{h(c[0]["start"])} 到 {h(c[0]["end"])} 比前一个 7 天。竖线是一半，蓝色是至少一半在涨。来源：<a href="https://tokconnect.com/trends/">TokConnect</a></p></div>'
-        b.append(sec("哪几类货在涨", x))
-    if r.get("us_category_share_30d"):
-        b.append(sec("钱花在哪几类货上", donut([(k["category"], k["share"]) for k in r["us_category_share_30d"]]) + f'<p class="src">只算美国近 30 天收入前 {r.get("us_top_n", 50)} 个商品，不是全平台占比，数据到 {h(r.get("us_top_end") or r["date"])}。来源：<a href="https://tokconnect.com/trends/">TokConnect</a></p>'))
+    x = f'<p class="say">{h(r["categories_note"])}</p>' if r.get("categories_note") else ""
+    if heat:
+        x += halves([(k["category"], k["up"], k["of"]) for k in heat]) + f'<p class="src" style="margin-top:12px">每类看收入前 50 名里几个在涨，{h(heat[0]["start"])} 到 {h(heat[0]["end"])} 比前一个 7 天。竖线是一半，蓝色是至少一半在涨。来源：<a href="https://tokconnect.com/trends/">TokConnect</a></p>'
+    share = r.get("us_category_share_30d")
+    b.append(duo(f"<section><h2>哪几类货在涨</h2>{x}</section>" if x else "",
+                 sec("钱花在哪几类货上", donut([(k["category"], k["share"]) for k in share]) + f'<p class="src" style="margin-top:14px">只算美国近 30 天收入前 {r.get("us_top_n", 50)} 个商品，不是全平台占比，数据到 {h(r.get("us_top_end") or r["date"])}。来源：<a href="https://tokconnect.com/trends/">TokConnect</a></p>') if share else ""))
+    boards = []
     for k, t, u in (("week", "近 7 天 Top 10", "周"), ("today", "最近一天 Top 10", "天")):
         if r.get(k):
-            thirty = "30 天" in r[k + "_source"]["name"]
-            b.append(sec("近 30 天 Top 10" if thirty else t, table(r[k], "30 天" if thirty else u), src(r[k + "_source"])))
-    if r.get("crowded"):
-        b.append(sec("同款扎堆", ul(f'<b>{h(c["zh"])}</b>，{len(c["raws"])} 款{gone(c)}：{h(c["say"])}' for c in r["crowded"])))
-    if r.get("grey"):
-        b.append(sec("功效类，单独看", ul(f'<b>{h(g["zh"])}</b>：{h(g["note"])}' for g in r["grey"])))
+            s = r[k + "_source"]
+            thirty = "30 天" in s["name"]
+            boards.append(sec("近 30 天 Top 10" if thirty else t, table(r[k]), f'件/{"30 天" if thirty else u}，数据到 {h(s["date"])}，来源：<a href="{h(s["url"])}">{h(s["name"])}</a>'))
+    b.append(duo(*boards))
+    lst = lambda xs: '<ul class="list">' + "".join(f"<li><b>{h(a)}</b><span>{h(c)}</span></li>" for a, c in xs) + "</ul>"
+    b.append(duo(sec("同款扎堆", lst((f'{c["zh"]}，{len(c["raws"])} 款{gone(c)}', c["say"]) for c in r["crowded"])) if r.get("crowded") else "",
+                 sec("功效类，单独看", lst((g["zh"], g["note"]) for g in r["grey"])) if r.get("grey") else ""))
     if r.get("abroad"):
-        b.append(sec("东南亚和拉美，近 30 天", ul(f'<a href="{h(a["url"])}">{h(a["market"])}</a>：{h(a["note"])}' for a in r["abroad"])))
+        b.append(sec("东南亚和拉美", '<div class="lands">' + "".join(f'<a href="{h(a["url"])}"><b>{h(a["market"])}</b>{h(a["note"])}</a>' for a in r["abroad"]) + "</div>", "近 30 天，点开看原榜"))
     tail = "件数都是第三方按公开销量估的，只适合比大小。「约」是实际成交均价，「标价」是页面价。"
     if r.get("removed"):
         tail += f"榜单里的礼品卡、拍卖已剔掉 {len(r['removed'])} 个。"
     if r.get("gaps"):
         tail += "没拿到的：" + "；".join(r["gaps"]) + "。"
-    b.append(f'<p class="src">{h(tail)}</p>')
-    return f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>爆品周报 {h(r["date"])}</title><style>{CSS}{MORE}{STYLE}</style></head><body><main>{"".join(b)}</main></body></html>'
+    return shell(f'爆品周报 {r["date"]}', head, "".join(b) + f"<footer>{h(tail)}</footer>", MORE)
 
 
 def research(md):
@@ -699,10 +721,19 @@ def research(md):
             flush()
         i += 1
     flush()
-    css = """h2{font-size:20px;margin:28px 0 8px}h3{font-size:17px;margin:20px 0 6px}h4{font-size:15px;margin:14px 0 4px}p,ul,ol,blockquote{margin:0 0 12px}hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+    css = """h2{font-size:22px;margin:0 0 12px}h3{font-size:18px;margin:20px 0 6px}h4{font-size:15px;margin:14px 0 4px}p,ul,ol,blockquote{margin:0 0 12px}hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 blockquote{border-left:3px solid var(--line);padding-left:12px;color:var(--mute)}table{border-collapse:collapse;width:100%;font-size:14px;margin:0 0 14px}th,td{text-align:left;vertical-align:top;padding:8px 6px;border-top:1px solid var(--line);overflow-wrap:anywhere}th{color:var(--mute);font-weight:500}code{overflow-wrap:anywhere}
-@media(max-width:600px){thead{display:none}tr{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:10px}td{display:block;border:0;padding:3px 0}td::before{content:attr(data-h);display:block;color:var(--mute);font-size:12px}}"""
-    return f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title><style>{CSS}{css}</style></head><body><main>{"".join(out)}</main></body></html>'
+@media(max-width:600px){thead{display:none}tr{display:block;background:var(--soft);border:0;border-radius:12px;padding:10px 14px;margin-bottom:10px}td{display:block;border:0;padding:3px 0}td::before{content:attr(data-h);display:block;color:var(--mute);font-size:12px}}"""
+    parts, cur = [], []
+    for x, nxt in zip(out, out[1:] + ["<h2>"]):
+        if x.startswith("<h1>") or x == "<hr>" and nxt.startswith("<h2>"):  # 换大段本来就另起一块
+            continue
+        if x.startswith("<h2>") and cur:
+            parts.append(cur)
+            cur = []
+        cur.append(x)
+    parts += [cur] if cur else []
+    return shell(title, hero("爆品研究", "爆款买手", title), "".join(f'<section{" class=lift" if i == 0 else ""}>{"".join(p)}</section>' for i, p in enumerate(parts)), css)
 
 
 def main():
