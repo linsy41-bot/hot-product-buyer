@@ -11,7 +11,9 @@ REST = "#b6c0d0"
 WAVES = ("#8bafff", "#68e6da", "#ffae6d", "#ff93a8")
 MONTHS = {m: i for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), 1)}
 COUNTRY = {"美国": "US", "英国": "GB", "加拿大": "CA", "澳大利亚": "AU", "墨西哥": "MX", "巴西": "BR", "印尼": "ID", "泰国": "TH", "越南": "VN", "菲律宾": "PH", "马来西亚": "MY"}
-MALLS = ("amazon.", "tiktok.", "walmart.", "etsy.", "ebay.", "temu.", "facebook.", "instagram.", "aliexpress.", "target.", "shein.", "amzn.", "bit.ly", "shorturl.", "linktr.ee")
+# Google Trends 自己出过问题的时段：2026-12-23 用「door hinge」「paper towels」这类不会突然火的词对照，全都一起冲高，门合页翻了一倍。这段不画、不比。
+NOISE = [(dt.date(2026, 3, 22), dt.date(2026, 7, 4))]
+MALLS = ("amazon.", "tiktok.", "walmart.", "etsy.", "ebay.", "temu.", "facebook.", "instagram.", "aliexpress.", "target.", "shein.", "amzn.", "bit.ly", "shorturl.", "linktr.ee", "apple.", "bestbuy.", "amzlink.", "reurl.", "fb.me", "doordash.")
 
 STYLE = """:root{color-scheme:light;--ink:#0f1b33;--mute:#5a6a85;--line:#e2e8f2;--bg:#eef2f8;--card:#fff;--soft:#f4f7fc;--blue:#2563eb;--navy:#0a1327;--sky:#91d9ff;--go:#0a7352;--wait:#99570a;--no:#bd2f2a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
@@ -20,7 +22,7 @@ p,ul,ol{margin:0}ul,ol{padding-left:1.2em}li+li{margin-top:8px}pre{white-space:p
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}main.wrap{padding-bottom:56px}
 .hero{background:var(--navy);color:#f7fbff;position:relative;overflow:hidden;background-image:linear-gradient(rgba(60,90,130,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(60,90,130,.16) 1px,transparent 1px);background-size:28px 28px}
 .hero .art{position:absolute;inset:0 0 0 auto;width:52%;height:100%;-webkit-mask:linear-gradient(90deg,transparent 22%,#000 62%);mask:linear-gradient(90deg,transparent 22%,#000 62%)}
-.hero .wrap{position:relative;padding-top:30px;padding-bottom:104px}.brand{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:700;letter-spacing:.06em}.brand svg{width:34px;height:20px}.brand span{color:#b9c9e2;font-weight:500;letter-spacing:.02em;border-left:1px solid #45597a;padding-left:12px}
+.hero .wrap{position:relative;padding-top:30px;padding-bottom:104px}.brand{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:700;letter-spacing:.06em}.brand svg{width:34px;height:20px;flex:none}.brand b{white-space:nowrap}.brand span{color:#b9c9e2;font-weight:500;letter-spacing:.02em;border-left:1px solid #45597a;padding-left:12px}
 .hero h1{font-size:clamp(34px,6.4vw,68px);line-height:1.12;letter-spacing:-.03em;font-weight:800;margin:54px 0 16px;max-width:13em;text-wrap:balance}.hero h1 small{display:block;font-size:.36em;letter-spacing:.02em;font-weight:600;color:var(--sky);margin-bottom:10px}
 .badge{display:inline-block;margin-top:44px;font-size:19px;font-weight:750;border-radius:99px;padding:6px 20px;color:var(--navy);background:#8fe3bf}.badge.wait{background:#ffc36b}.badge.no{background:#ff9c96}.hero .badge+h1{margin-top:18px}
 .lead{font-size:clamp(17px,1.9vw,20px);line-height:1.7;max-width:33em;color:#d3deef}
@@ -59,7 +61,7 @@ def linkify(s):
 
 
 def read_table(raw):
-    """Google Trends 页面里的数字表：「Dec 19, 2021 → 12」或「2021年12月19日 → 12」。"""
+    """Google Trends 页面里的数字表：「Dec 19, 2021 → 12」或「2021年12月19日 → 12」，自己存成「2021-12-19 12」也认。"""
     raw = re.sub("[\u200b-\u200f\u202a-\u202e\u2066-\u2069]", "", raw)
     out = {}
     for m in re.finditer(r"([A-Z][a-z]{2})[a-z]* (\d{1,2}), (\d{4})[\s|,]+(<\s?1|\d+)", raw):
@@ -67,13 +69,35 @@ def read_table(raw):
             out[dt.date(int(m[3]), MONTHS[m[1]], int(m[2]))] = 0 if m[4][0] == "<" else int(m[4])
     for m in re.finditer(r"(\d{4})年(\d{1,2})月(\d{1,2})日[\s|,]+(<\s?1|\d+)", raw):
         out[dt.date(int(m[1]), int(m[2]), int(m[3]))] = 0 if m[4][0] == "<" else int(m[4])
+    for m in re.finditer(r"(\d{4})-(\d\d)-(\d\d)[\s|,]+(<\s?1|\d+)", raw):
+        out[dt.date(int(m[1]), int(m[2]), int(m[3]))] = 0 if m[4][0] == "<" else int(m[4])
     return sorted(out.items())
+
+
+def noisy(d, url="https://trends.google.com/"):
+    return "trends.google." in str(url) and any(a <= d <= b for a, b in NOISE)
+
+
+def noise_text(pts):
+    hit = [(a, b) for a, b in NOISE if any(a <= d <= b for d, _ in pts)]
+    return "；".join(f"{a.year} 年 {a.month} 月 {a.day} 日到 {b.month} 月 {b.day} 日没画：那段连门合页的搜索都翻倍，是数据本身出错" for a, b in hit)
+
+
+def peaked(pts):
+    """近一年最高的一周，是不是比最近 4 周平均高出一半以上。不到，就谈不上「冲过了」。"""
+    v = [(d, x) for d, x in pts if x is not None]
+    if len(v) < 8:
+        return False
+    late = [x for _, x in v[-4:]]
+    return max(x for d, x in v if (v[-1][0] - d).days <= 364) >= 1.5 * max(1, sum(late) / 4)
 
 
 def series(s, base=".", today=None):
     """一条曲线。数字三选一：file（页面数字表存成的 txt）、from + values（每天一个，没有的写 null）、points（[[日期, 数], …]）。有错抛 ValueError。"""
     if not isinstance(s, dict):
         raise ValueError("曲线要写成对象")
+    if "trends.google." in str(s.get("url")) and not s.get("unit"):
+        s = dict(s, unit="最高点为 100")
     for k in ("title", "unit"):
         if not s.get(k):
             raise ValueError(f"曲线缺 {k}")
@@ -96,9 +120,13 @@ def series(s, base=".", today=None):
         raise ValueError(f"曲线「{s['title']}」的日期要从早到晚、不重复")
     if today and pts and pts[-1][0] > today:
         raise ValueError(f"曲线「{s['title']}」有晚于今天的日期")
+    note = str(s.get("note") or "")
+    if any(noisy(d, s["url"]) for d, _ in pts) and not s.get("approx"):
+        note = "；".join(t for t in (note, noise_text(pts)) if t)
+        pts = [(d, None if noisy(d, s["url"]) else v) for d, v in pts]
     if sum(v is not None for _, v in pts) < 5:
         raise ValueError(f"曲线「{s['title']}」不到 5 个数，画不成趋势，直接写成文字")
-    return dict(title=s["title"], unit=s["unit"], url=s["url"], approx=bool(s.get("approx")), note=str(s.get("note") or ""), points=pts)
+    return dict(title=s["title"], unit=s["unit"], url=s["url"], approx=bool(s.get("approx")), note=note, points=pts)
 
 
 def yoy(pts):
@@ -178,7 +206,8 @@ def line(s, W=300):
 
 def figure(s, W=300):
     """W 是图的画布宽，接近它在页面上的真实宽度，字才不会忽大忽小。"""
-    nums = "".join(f"<div>{d}　{'没采到' if v is None else short(v)}</div>" for d, v in s["points"])
+    word = lambda d, v: short(v) if v is not None else "数据出错，不用" if noisy(d, s["url"]) else "没采到"
+    nums = "".join(f"<div>{d}　{word(d, v)}</div>" for d, v in s["points"])
     how = "，看图估读，只看走势" if s["approx"] else ""
     say = "；".join(x for x in (yoy_text(s["points"]), s["note"]) if x)
     say = f'<p class="src">{esc(say)}</p>' if say else ""
@@ -192,7 +221,7 @@ def versus(s, W=300, phone=0):
     end = v[-1][0]
     mine = [((d - end).days, x) for d, x in v if (end - d).days <= 280]
     last = [((d - end).days + 364, x) for d, x in v if -280 <= (d - end).days + 364 <= 84]
-    if s["approx"] or len(mine) < 30 or len(last) < 40 or not yoy(s["points"]):
+    if s["approx"] or len(mine) < 20 or len(last) < 26 or not yoy(s["points"]):
         return ""
     say = "；".join(t for t in (yoy_text(s["points"]), after_text(s["points"])) if t)
     pics = overlay(mine, last, end, W, say, "wide" if phone else "") + (overlay(mine, last, end, phone, say, "slim") if phone else "")
@@ -205,10 +234,16 @@ def overlay(mine, last, end, W, say, cls=""):
     top = nice(max(x for _, x in mine + last))
     x = lambda n: L + (n + 280) / 364 * (W - L - R)
     y = lambda n: H - B - n / top * (H - T - B)
-    path = lambda q: " ".join(f"{x(a):.1f},{y(b):.1f}" for a, b in q)
+
+    def path(q, css):
+        runs = [[q[0]]]  # 中间缺了两周以上就断开，不拿直线糊过去
+        for a, b in zip(q, q[1:]):
+            runs.append([b]) if b[0] - a[0] > 14 else runs[-1].append(b)
+        return "".join(f'<polyline points="{" ".join(f"{x(a):.1f},{y(b):.1f}" for a, b in r)}" fill="none" {css} stroke-linejoin="round" stroke-linecap="round"/>' for r in runs)
+
     o = [f'<line x1="{L}" x2="{W - R}" y1="{y(t):.1f}" y2="{y(t):.1f}" stroke="#e2e8f2"/><text x="{L - 6}" y="{y(t) + 4:.1f}" text-anchor="end">{short(t)}</text>' for t in (0, top / 2, top)]
     o.append(f'<rect x="{x(0):.1f}" y="{T}" width="{x(84) - x(0):.1f}" height="{H - T - B}" fill="#fdf0dc" opacity=".7"/><line x1="{x(0):.1f}" x2="{x(0):.1f}" y1="{T}" y2="{H - B}" stroke="#99570a" stroke-dasharray="3 3"/>')
-    o.append(f'<polyline points="{path(last)}" fill="none" stroke="#8492ab" stroke-width="1.8" stroke-linejoin="round"/><polyline points="{path(mine)}" fill="none" stroke="{COLORS[0]}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>')
+    o.append(path(last, 'stroke="#8492ab" stroke-width="1.8"') + path(mine, f'stroke="{COLORS[0]}" stroke-width="2.6"'))
     o.append(f'<circle cx="{x(0):.1f}" cy="{y(mine[-1][1]):.1f}" r="5" fill="{COLORS[0]}" stroke="#fff" stroke-width="2.5"/>')
     o += [f'<text x="{x(n):.1f}" y="{H - 6}" text-anchor="{a}">{(end + dt.timedelta(days=n)).month} 月</text>' for n, a in ((-280, "start"), (-140, "middle"), (0, "middle"), (84, "end"))]
     o.append(f'<text x="{x(0) + 6:.1f}" y="{T - 8}">去年之后</text>')
@@ -306,7 +341,7 @@ def hero(kind, meta, title, lead="", stats=(), curves=(), over="", badge=None):
     """深色封面：先给结论，再给两三个数。stats：[(数, 说明)]，数由脚本算。"""
     top = f'<span class="badge {badge[1]}">{esc(badge[0])}</span>' if badge else ""
     s = "".join(f"<div><b>{esc(a)}</b><span>{esc(b)}</span></div>" for a, b in stats)
-    return (f'<header class="hero">{art(curves)}<div class="wrap"><div class="brand"><svg viewBox="0 0 44 28" fill="#91d9ff" aria-hidden="true"><path d="M0 28L12 2h8L8 28zM12 28L24 2h8L20 28zM24 28L36 2h8L32 28z"/></svg>{esc(kind)}<span>{esc(meta)}</span></div>'
+    return (f'<header class="hero">{art(curves)}<div class="wrap"><div class="brand"><svg viewBox="0 0 44 28" fill="#91d9ff" aria-hidden="true"><path d="M0 28L12 2h8L8 28zM12 28L24 2h8L20 28zM24 28L36 2h8L32 28z"/></svg><b>{esc(kind)}</b><span>{esc(meta)}</span></div>'
             f'{top}<h1>{f"<small>{esc(over)}</small>" if over else ""}{esc(title)}</h1>{f"""<p class="lead">{esc(lead)}</p>""" if lead else ""}{f"""<div class="stats">{s}</div>""" if s else ""}</div></header>')
 
 

@@ -85,9 +85,9 @@
       "type": "search",
       "metric": "搜索热度",
       "object": "seat gap filler",
-      "value": "100",
-      "number": 100,
-      "date": "2026-04-12",
+      "value": "29",
+      "number": 29,
+      "date": "2025-12-21",
       "market": "US",
       "url": "https://trends.google.com/trends/explore?date=today%205-y&geo=US&q=seat%20gap%20filler",
       "source": "看到的"
@@ -145,7 +145,7 @@
       "source": "看到的"
     },
     {
-      "text": "今年 4 月的搜索高峰只出现过一次，2022–2025 年的 4 月都在 4–12，不是每年都来的旺季",
+      "text": "搜索最近 4 周平均 20，去年同期 23，没看到需求在涨",
       "url": "https://trends.google.com/trends/explore?date=today%205-y&geo=US&q=seat%20gap%20filler",
       "source": "看到的"
     }
@@ -172,8 +172,8 @@
   "paste_request": "",
   "term": "seat gap filler",
   "trend": {
-    "call": "冲过了",
-    "why": "4 月冲到 100，之后一路掉回来，现在比去年同期还低一点"
+    "call": "平稳",
+    "why": "最近 4 周平均 20，去年同期 23，差不多，没有新热起来的迹象"
   },
   "series": [
     {

@@ -1,4 +1,4 @@
-[简体中文](README.md) · **English**　 /　 [Install](#install-with-one-sentence) · [Samples](#samples) · [What to ask](#what-to-ask) · [Sources](#sources) · [FAQ](#faq) · [MIT](LICENSE)
+[简体中文](README.md) · **English**　 /　 [Install](#install-with-one-sentence) · [How it answers](#how-it-answers) · [Samples](#samples) · [What to ask](#what-to-ask) · [Sources](#sources) · [FAQ](#faq) · [MIT](LICENSE)
 
 ![Hot Product Buyer. See what sells. Check if you can afford to run it.](assets/cover.en.svg)
 
@@ -47,12 +47,39 @@ Allow network access and writing to the skills folder when it asks. Then open a 
 
 ---
 
+## How it answers
+
+Real questions, asked on 2026-12-23. Answers are trimmed, numbers are unchanged. The pictures are in Chinese because the skill replies in Chinese
+
+<p align="center">
+  <a href="assets/chat-3.png"><img src="assets/chat-3.png" width="400" alt="Can I run ads for a foot massager at 59.99 dollars? Not now, look again after the holidays. Search fell from 91 to 36 two weeks after last Christmas, Walmart sells a similar one at the same price, and break-even ad cost is 23.79 dollars per order"></a>
+  <a href="assets/chat-5.png"><img src="assets/chat-5.png" width="400" alt="Break down this ad and give me 3 scripts I can shoot. Copy how they test, not their line. 27 of 29 ads keep the same text and only change the video. Three faceless scripts follow"></a>
+</p>
+
+- **First picture**: a foot massager at $59.99. Verdict: not now. Search fell from 91 to 36 two weeks after last Christmas, and Walmart sells a similar one at the same price
+- **Second picture**: an ad teardown. 27 of 29 ads keep the same text and only change the video. It adds 3 scripts you can shoot with a phone
+
+<details>
+<summary>Three more: this week, this month, growing or seasonal</summary>
+
+<p align="center">
+  <a href="assets/chat-1.png"><img src="assets/chat-1.png" width="400" alt="What is hot in the US this week? Beauty and shapewear sell the most, gift products are already falling"></a>
+  <a href="assets/chat-2.png"><img src="assets/chat-2.png" width="400" alt="Show me this month's report and how sellers advertise. Christmas inflated the chart. Of the top 50, 21 still sell and 10 lost more than half"></a>
+  <a href="assets/chat-4.png"><img src="assets/chat-4.png" width="400" alt="Is the knee massager growing or seasonal? Seasonal. Do not stock up"></a>
+</p>
+
+</details>
+
+
+---
+
 ## Samples
 
 [![Real screenshots of a weekly report, a product card and a 7-day Top 10](assets/preview.png)](https://linsy41-bot.github.io/hot-product-buyer/examples/real_weekly_2026-12-23/report.html)
 
 - [**Weekly report, 2026-12-23**](https://linsy41-bot.github.io/hot-product-buyer/examples/real_weekly_2026-12-23/report.html)
-- [**Product card, car seat gap filler**](https://linsy41-bot.github.io/hot-product-buyer/examples/real_seat-gap-filler/card.html): one seller has run ads for 903 days, but patents are in the way and search has peaked, so the verdict is watch
+- [**Monthly report, Nov 19 to Dec 18**](https://linsy41-bot.github.io/hot-product-buyer/examples/real_monthly_2026-12-18/report.html): gift products fell before Christmas. Five products opened up to show how sellers advertise
+- [**Product card, car seat gap filler**](https://linsy41-bot.github.io/hot-product-buyer/examples/real_seat-gap-filler/card.html): one seller has run ads for 903 days, but patents are in the way and search is no higher than last year, so the verdict is watch
 - The lines on each cover are that issue's real search curves. No search data, no lines
 
 
@@ -63,6 +90,7 @@ Allow network access and writing to the skills folder when it asks. Then open a 
 | Say this | You get |
 |---|---|
 | `出一份本周爆品周报` | **Weekly report** with Top 10, picks, category moves and this year against last |
+| `出一份这个月的爆品月报` | **Monthly report** on what still sells, what faded and how sellers advertise |
 | `seat gap filler 能不能投？` | **Product card** with test, watch or skip, plus evidence and break-even |
 | `拆一下这条广告，给我 3 条脚本` | **Ad scripts** based on rival ads, with a 3-day test plan |
 
@@ -94,6 +122,7 @@ Allow network access and writing to the skills folder when it asks. Then open a 
 | Question | What the answer covers |
 |---|---|
 | **What is hot now** | Units, average and list price, can you follow it. Top 10 bars with links to videos and ads |
+| **How was this month** | How much heat the top 50 have left, plus hooks, prices and days running for 5 products. Squares, bars and lines |
 | **Which category has room** | Risers in 21 categories, where revenue concentrates. Bars and a donut |
 | **Is this niche still alive** | Products on the charts, 7 and 30 day moves, search demand. Text with links |
 | **Growing or seasonal** | Five years of search, this year against last, daily units. One call plus line charts |
@@ -122,7 +151,9 @@ Allow network access and writing to the skills folder when it asks. Then open a 
 
 > Data belongs to each source. Cite the source and follow its terms
 >
-> Sample figures come from AdMapix (to 2026-12-21) and TokConnect (to 2026-12-18). Raw charts are not included in this repository
+> Figures in the samples and pictures come from AdMapix (to 2026-12-21) and TokConnect (to 2026-12-18). Raw charts are not included in this repository
+>
+> Meta does not allow automated data collection without permission, logged in or not. This skill ships no collection code. It opens the ad library in a browser for the one product you ask about and reads the first screen. The terms do not say whether an AI agent opening a page counts as automated, so if that matters to you, open the page yourself and paste the text
 >
 > AdMapix forbids scraping, so its pages are only read in a browser or pasted by you
 >
@@ -166,8 +197,9 @@ Allow network access and writing to the skills folder when it asks. Then open a 
 | Part | Tested so far, and what is missing |
 |---|---|
 | Weekly report | V0.7 ran from scratch in Codex CLI with pasted charts<br>Missing: Codex desktop opened the charts and ad library by itself with V0.4, not retested since |
+| Monthly report | V0.8 made the first issue in Claude Code desktop, then answered the same question in a new session<br>Missing: not run in Codex. The public chart covers 30 days, so no quarterly comparison |
 | Product card | V0.7 ran from scratch in Codex CLI for a foot massager. The ad library would not open, and the card says so<br>Missing: a full run with a browser, last done with V0.5 |
-| Scripts | [66 unit tests](scripts/) pass<br>They check numbers and rules, not judgement |
+| Scripts | [81 unit tests](scripts/) pass<br>They check numbers and rules, not judgement |
 
 - No access to real sales, ad spend or profit
 - No legal opinion on infringement
@@ -179,5 +211,5 @@ Allow network access and writing to the skills folder when it asks. Then open a 
 ## Project
 
 - Built and maintained by [linsy41-bot](https://github.com/linsy41-bot)
-- Code, rules and documents are under the [MIT License](LICENSE). Third-party data in the samples is not
+- Code, rules and documents are under the [MIT License](LICENSE). Third-party data in the samples and pictures is not
 - Also by the same author: [Agent Ops Kit](https://github.com/linsy41-bot/agent-ops-kit)

@@ -27,7 +27,7 @@ import urllib.request
 from card import HYPE, size
 from view import after_text, donut, door_html, door_icons, door_text, doors, esc, figure, halves, hero, icon, series, shell, short, versus, yoy, yoy_text
 
-UA = "hot-product-buyer/0.7 (personal product research)"
+UA = "hot-product-buyer/0.8 (personal product research)"
 TOK = "https://tokconnect.com/data/"
 DEV = "https://deviantly.ai/trending/"
 ADM = "https://www.admapix.com/tiktok-shop/"
@@ -51,7 +51,7 @@ GREY = (r"growth|probiotic|gumm(y|ies)|supplement|softgel|magnesium|pain relief|
 SEASON = r"christmas|xmas|santa|advent|halloween|valentine|holiday haul|snow|ski\b"
 BRANDS = ("medicube|melaxin|pacsun|michael kors|jet set travel|voyager extra-small|ashton extra-small|shark|ninja|kodak|crocs|jbl|north face|fear of god|"
           r"hismile|apple|ipad|iphone|airpods|samsung|galaxy|bissell|timberland|covergirl|\bkiss\b|jergens|nex playground|biodance|"
-          "playstation|xbox|skil|fivefingers|donna karan|fashion nova|frida|laka|vt cosmetics|illiyoon|althea|ulike|granitestone|ghost energy|reese|life savers")
+          "playstation|xbox|skil|fivefingers|donna karan|fashion nova|\bfrida\b|laka|vt cosmetics|illiyoon|althea|ulike|granitestone|ghost energy|reese|life savers")
 FOLLOW = ("能跟", "品牌货", "功效类", "看不准")
 CALLS = ("先查它", "放着看", "别碰")
 STOP = set("the and with for of to in a by on set kit new gift gifts black friday women womens men mens pack piece 2026 upgraded official "
@@ -224,7 +224,7 @@ def trend(d):
 def find(d, terms):
     """在已取到的所有榜里找某类货，例如 wig,nail。按榜列出并汇总，不做结论。"""
     pat = r"(?<![a-z])(" + "|".join(re.escape(t.strip().lower()) for t in terms.split(",") if t.strip()) + r")(?:s|es)?(?![a-z])"
-    total, trash = 0, []
+    total, trash, empty = 0, [], []
 
     def real(items, key):
         trash.extend(x[key] for x in items if junk(x[key]))
@@ -243,7 +243,7 @@ def find(d, terms):
                 hit = real([r for r in rs if re.search(pat, r["product"].lower())], "product")
                 total += len(hit)
                 if not hit:
-                    print(f"{f}｜近 {n} 天｜{len(rs)} 个里命中 0 个")
+                    empty.append(f"{f[:-4]} {n} 天")
                     continue
                 money = lambda r: pick(r, "revenue_usd", "revenue_7d_usd", *(k for k in r if k.startswith("revenue_30d"))) or 0
                 pc = next(k for k in rs[0] if k.startswith(("avg_price", "price")))
@@ -253,7 +253,7 @@ def find(d, terms):
                       f"均价中位 {pc[-3:].upper()} {ps[len(ps) // 2]:,.0f}" + (f"，比上一段涨 {sum(g > 0 for g in grow)} 个、跌 {sum(g < 0 for g in grow)} 个" if grow else ""))
                 for r in hit[:12]:
                     g = pick(r, "growth_pct", "growth_7d_pct", "growth_30d_pct")
-                    print(f"- 第 {r['rank']} 名｜{r['product'][:62]}｜{pick(r, pc):,.0f}｜{pick(r, 'units', 'units_7d', 'units_30d') or 0:,.0f} 件" + (f"｜{g:+.0f}%" if g is not None else "")
+                    print(f"- 第 {r['rank']} 名｜{r['product'][:62]}｜{pick(r, pc):,.0f}｜{pick(r, 'units', 'units_7d', 'units_30d') or 0:,.0f} 件" + ("" if g is None else "｜新上架，没有前期可比" if g >= 999 else "｜涨跌不可信" if g <= -100 else f"｜{g:+.0f}%")
                           + f"｜{int(number(r['creators'])) if number(r['creators']) else '?'} 个达人｜上架 {r['launch_date']}" + (f"｜{r['tiktok_url']}" if r.get("tiktok_url") else ""))
                 if len(hit) > 12:
                     print(f"- 另有 {len(hit) - 12} 个没列")
@@ -264,6 +264,8 @@ def find(d, terms):
             print(f"\n{f}（全站前 {len(items)}，数据到 {day}）命中 {len(hit)} 个")
             for x in hit:
                 print(f"- 第 {x['rank']} 名｜{x['raw'][:62]}｜{x['units']:,} 件")
+    if empty:
+        print(f"\n没命中的榜 {len(empty)} 张：" + "、".join(empty))
     if trash:
         print(f"\n竞拍、直播定制这类不算货，另有 {len(set(trash))} 个：" + "；".join(x[:50] for x in sorted(set(trash))[:4]))
     if not total:

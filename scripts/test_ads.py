@@ -46,4 +46,15 @@ class T(unittest.TestCase):
         with self.assertRaises(SystemExit): self.run_cli(self.B, "--json", "x.json")
 
 
+class SameShop(unittest.TestCase):
+    def test_same_landing_site_is_one_seller(self):
+        got, _ = ads.parse("1000000000001|2026-06-01|||ISEE HAIR|half wig sale|https://iseehair.com/a\n1000000000002|2026-07-01|||ISEE Hair Beauty|new curls|https://www.iseehair.com/b\n"
+                           "1000000000003|2026-07-02|||Maker One|on sale|https://www.amazon.com/dp/1\n1000000000004|2026-07-03|||Maker Two|new in|https://www.amazon.com/dp/2\n")
+        self.assertEqual(len(ads.group(got)), 3)
+
+    def test_brand_is_the_last_name_on_the_page(self):
+        got, _ = ads.parse("1000000000001|2026-06-01|||Daily Life with Sarah with M.Shop|see it|https://m.shop.example/a\n")
+        self.assertEqual(ads.group(got)[0][0], "M.Shop")
+
+
 if __name__ == "__main__": unittest.main()

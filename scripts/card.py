@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-from view import after_text, door_html, door_text, doors, esc, figure, hero, linkify, series, shell, versus, yoy, yoy_text
+from view import after_text, door_html, door_text, doors, esc, figure, hero, linkify, noisy, peaked, series, shell, versus, yoy, yoy_text
 
 VERDICTS = ("值得测", "先看着", "别碰")
 KINDS = ("投放款", "货架款", "说不准", "两头都有")
@@ -86,7 +86,10 @@ def check(c, base="."):
             e.append(f"links[{i}] 要有 text 和完整网址 url")
     for x in c.get("series") or []:
         try:
-            y = yoy(series(x, base, today)["points"])
+            line = series(x, base, today)
+            y = yoy(line["points"])
+            if (c.get("trend") or {}).get("call") == "冲过了" and "trends.google." in line["url"] and not peaked(line["points"]):
+                e.append(f"「{x['title']}」去掉出错的时段后，近一年没有明显的高峰，trend.call 不能写「冲过了」")
             if y and y[0] <= y[1] and (c.get("trend") or {}).get("call") == "真在涨":
                 e.append(f"「{x['title']}」最近 4 周平均 {y[0]}，去年同期 {y[1]}，没比去年高，trend.call 不能写「真在涨」")
         except ValueError as v:
@@ -147,6 +150,8 @@ def check(c, base="."):
                     e.append(f"demand[{i}].{k} 必填")
             if "number" in s and not num(s["number"]):
                 e.append(f"demand[{i}].number 必须是数字")
+            if s.get("type") == "search" and day(s.get("date")) and noisy(day(s["date"]), s.get("url", "")):
+                e.append(f"demand[{i}] 用的是 Google Trends 出错那段的数（{s['date']}），换成别的日期")
     for i, s in enumerate(c.get("against", [])):
         if src(s, f"against[{i}]") and not s.get("text"):
             e.append(f"against[{i}].text 必填")

@@ -11,6 +11,8 @@ import json
 import re
 import sys
 
+from view import MALLS, host
+
 MONTHS = {m: i for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), 1)}
 PLATFORMS = {"amazon.com", "amazon", "walmart", "temu", "tiktok shop", "target", "ebay", "etsy", "shein", "aliexpress"}
 LOW = ("Low impression count", "低展示次数")
@@ -108,6 +110,9 @@ def group(ads):
         for w in a["who"][1:]:
             if not is_middle(w):
                 root[find("主页:" + w.lower())] = find(me)
+        site = host(a.get("landing") or "")
+        if site and not any(site.startswith(m) or "." + m in site for m in MALLS):  # 落地页是同一个网站，就是同一家
+            root[find("网站:" + site)] = find(me)
         key = re.sub(r"\W+", "", a["copy"]).lower()[:50]
         if len(key) >= 25:
             root[find("文案:" + key)] = find(me)
@@ -121,7 +126,7 @@ def group(ads):
             for w in a["who"]:
                 if w not in names and not is_middle(w):
                     names.append(w)
-        partner = [w for a in rows for w in a["who"][1:] if not is_middle(w)]
+        partner = [a["who"][-1] for a in rows if len(a["who"]) > 1 and not is_middle(a["who"][-1])]
         name = max(partner, key=partner.count) if partner else (names or rows[0]["who"])[0]
         res.append((name, names, sorted(rows, key=lambda a: a["start"])))
     return res
