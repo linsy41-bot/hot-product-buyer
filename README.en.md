@@ -9,7 +9,8 @@
 - Open Codex desktop or Claude Code and send this
 
 ```text
-Open https://github.com/linsy41-bot/hot-product-buyer and install this skill for me
+Open https://github.com/linsy41-bot/hot-product-buyer
+and install this skill for me
 ```
 
 - Allow network access and writing to the skills folder when it asks

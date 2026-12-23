@@ -9,7 +9,8 @@
 - 打开 Codex 桌面版或 Claude Code，把这句话发给它
 
 ```text
-打开 https://github.com/linsy41-bot/hot-product-buyer ，帮我把这个 Skill 装好
+打开 https://github.com/linsy41-bot/hot-product-buyer ，
+帮我把这个 Skill 装好
 ```
 
 - 它问能不能联网、能不能写入 skills 文件夹，点允许
