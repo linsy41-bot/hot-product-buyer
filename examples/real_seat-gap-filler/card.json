@@ -1,0 +1,184 @@
+{
+  "product": "汽车座椅缝隙收纳条",
+  "market": "US",
+  "checked_on": "2026-12-22",
+  "kind": "投放款",
+  "verdict": "先看着",
+  "headline": "真有人长期花钱投，但这块地埋着专利。先把款式的专利问题问清楚，再谈素材。",
+  "ads": {
+    "status": "查到",
+    "scope": "同类",
+    "url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&media_type=all&search_type=keyword_exact_phrase&q=%22seat%20gap%20filler%22",
+    "keywords": [
+      "seat gap filler",
+      "car seat gap filler"
+    ],
+    "items": [
+      {
+        "advertiser": "Drop Stop",
+        "started_on": "2024-07-02",
+        "url": "https://www.facebook.com/ads/library/?id=479297028028717",
+        "source": "看到的",
+        "multi_version": true,
+        "low_impression": false,
+        "angle": "安全：开车低头捡东西很危险",
+        "landing": "https://buydropstop.com/"
+      },
+      {
+        "advertiser": "Drop Stop",
+        "started_on": "2024-08-06",
+        "url": "https://www.facebook.com/ads/library/?id=1442843249722394",
+        "source": "看到的",
+        "multi_version": true,
+        "low_impression": false,
+        "angle": "上过 Shark Tank，原版专利",
+        "landing": "https://buydropstop.com/"
+      },
+      {
+        "advertiser": "Coozy land",
+        "operator": "Coozy land / Cozyllio",
+        "started_on": "2026-02-02",
+        "url": "https://www.facebook.com/ads/library/?id=1799456637341232",
+        "source": "看到的",
+        "multi_version": false,
+        "low_impression": false,
+        "angle": "整洁：1 分钟告别乱糟糟的车",
+        "landing": "https://coozyland.com/products/dual-slot-car-seat-gap-organizer"
+      },
+      {
+        "advertiser": "Coozy land",
+        "operator": "Coozy land / Cozyllio",
+        "started_on": "2026-04-05",
+        "url": "https://www.facebook.com/ads/library/?id=1272108521014749",
+        "source": "看到的",
+        "multi_version": false,
+        "low_impression": false,
+        "angle": "同一条文案，再开一组",
+        "landing": "https://coozyland.com/products/dual-slot-car-seat-gap-organizer"
+      },
+      {
+        "advertiser": "Cozyllio",
+        "operator": "Coozy land / Cozyllio",
+        "started_on": "2026-06-15",
+        "url": "https://www.facebook.com/ads/library/?id=1313905883684741",
+        "source": "看到的",
+        "multi_version": false,
+        "low_impression": false,
+        "angle": "文案一字不差，按同一家算",
+        "landing": "https://cozyllio.com/products/dual-slot-car-seat-gap-organizer"
+      },
+      {
+        "advertiser": "Claire Smith（Drivly）",
+        "operator": "Drivly",
+        "started_on": "2026-07-03",
+        "url": "https://www.facebook.com/ads/library/?id=1665833371314338",
+        "source": "看到的",
+        "multi_version": false,
+        "low_impression": false,
+        "angle": "按车标定制，看着像原厂件",
+        "landing": "https://drivly-us.com/products/gapblock-pro"
+      }
+    ]
+  },
+  "demand": [
+    {
+      "type": "search",
+      "metric": "搜索热度",
+      "object": "seat gap filler",
+      "value": "100",
+      "number": 100,
+      "date": "2026-04-12",
+      "market": "US",
+      "url": "https://trends.google.com/trends/explore?date=today%205-y&geo=US&q=seat%20gap%20filler",
+      "source": "看到的"
+    },
+    {
+      "type": "search",
+      "metric": "搜索热度",
+      "object": "seat gap filler",
+      "value": "21",
+      "number": 21,
+      "date": "2026-12-20",
+      "market": "US",
+      "url": "https://trends.google.com/trends/explore?date=today%205-y&geo=US&q=seat%20gap%20filler",
+      "source": "看到的"
+    },
+    {
+      "type": "sales",
+      "metric": "累计评分数",
+      "object": "Target 上的 Drop Stop",
+      "value": "45 个，4.23 分",
+      "number": 45,
+      "date": "2026-12-22",
+      "market": "US",
+      "url": "https://www.target.com/p/-/A-84228463",
+      "source": "看到的"
+    }
+  ],
+  "why": [
+    "可能是东西掉进座椅缝人人遇过，不用解释",
+    "可能是同一个品能讲安全、整洁、原厂感三个故事"
+  ],
+  "blockers": [
+    {
+      "text": "Drop Stop 有美国专利 8,267,291，页面显示有效、预计 2031-01-07 到期",
+      "url": "https://patents.google.com/patent/US8267291B2/en",
+      "source": "看到的"
+    },
+    {
+      "text": "它告过在 Amazon 卖同类品的进口商，被告含深圳公司。被告认了侵权，还被判付对方律师费，上诉维持",
+      "url": "https://www.cafc.uscourts.gov/opinions-orders/18-1533.opinion.2-8-2019.pdf",
+      "source": "看到的"
+    },
+    {
+      "text": "另有个人拿专利 7,527,314，在 ITC 告了 Drop Stop、Walmart 等公司",
+      "url": "https://www.govinfo.gov/content/pkg/FR-2026-07-07/html/2026-13657.htm",
+      "source": "看到的"
+    }
+  ],
+  "against": [
+    {
+      "text": "Drivly 一对只卖 19.90 美元，比你计划的 24.99 低",
+      "url": "https://drivly-us.com/",
+      "source": "看到的"
+    },
+    {
+      "text": "今年 4 月的搜索高峰只出现过一次，2022–2025 年的 4 月都在 4–12，不是每年都来的旺季",
+      "url": "https://trends.google.com/trends/explore?date=today%205-y&geo=US&q=seat%20gap%20filler",
+      "source": "看到的"
+    }
+  ],
+  "risks": [
+    "你的具体款式是否侵权，要请美国专利律师看",
+    "ITC 案有过「无违规」初裁，11 月 12 日时委员会还在决定要不要复审，最终结果没查到",
+    "别挡住安全带卡扣和滑轨；别学竞品刻车标，那是车企的商标"
+  ],
+  "money": {
+    "currency": "USD",
+    "price": 24.99,
+    "cost": 3.5,
+    "shipping": 5,
+    "fee_rate": 0.05,
+    "refund_rate": 0.06
+  },
+  "flip": "律师书面确认你的款式不碰这两项专利，就升为值得测；说有风险，就直接别碰",
+  "next": [
+    "把款式图和两个专利号发给美国专利律师",
+    "没拿到答复前，不下单、不开广告",
+    "同时找 2 个同样解决「车里乱」、但没有专利官司的备选品"
+  ],
+  "paste_request": "",
+  "term": "seat gap filler",
+  "trend": {
+    "call": "冲过了",
+    "why": "4 月冲到 100，之后一路掉回来，现在比去年同期还低一点"
+  },
+  "series": [
+    {
+      "title": "搜索热度，近五年",
+      "unit": "最高点为 100",
+      "file": "search.txt",
+      "url": "https://trends.google.com/trends/explore?date=today%205-y&geo=US&q=seat%20gap%20filler"
+    }
+  ]
+}

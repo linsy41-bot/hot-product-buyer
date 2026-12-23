@@ -1,0 +1,392 @@
+#!/usr/bin/env python3
+"""爆款卡：校验证据、算天数和保本线、必要时降档，输出文字卡和单文件网页。只用标准库，不联网。
+
+用法：python3 card.py card.json [-o card.html]
+退出码：0 已出卡（可能降档）；2 字段有错，没有出卡。
+"""
+import argparse
+import datetime as dt
+import html
+import json
+import os
+import re
+import sys
+
+from view import STYLE, door_html, door_text, doors, figure, series, yoy, yoy_text
+
+VERDICTS = ("值得测", "先看着", "别碰")
+KINDS = ("投放款", "货架款", "说不准", "两头都有")
+SOLID = ("看到的", "你给的")
+SOURCES = SOLID + ("搜到的",)
+AD_STATUS = ("查到", "没有相关广告", "没查成")
+PASTE = "广告库这页我打不开，麻烦你贴一下，大约 1 分钟：用无痕窗口打开 {} ，全选复制整页文字，连同今天日期发我。"
+SCOPE = ("同款", "同类")
+TREND = ("真在涨", "季节货", "冲过了", "平稳", "说不准")
+TYPES = {"sales": "购买", "rank": "购买", "search": "搜索", "content": "内容"}
+HYPE = ("必爆", "稳赚", "包爆", "躺赚", "闭眼冲", "百分百")
+STOP_X = 3  # 每条素材的止损倍数：若真实 CPA 刚好保本，花到 3 倍还没出单的概率约 5%（按出单随机独立估算）
+AD_DAYS_MIN = 14  # 经验线：最久的一条满 14 天，或有 2 个以上广告主，才算有效投放证据
+
+
+def day(v):
+    try:
+        return dt.date.fromisoformat(str(v))
+    except ValueError:
+        return None
+
+
+def num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) != float("inf")
+
+
+def size(s):
+    """中文算 1 个字，英文和数字算半个。"""
+    return sum(1 if ord(ch) > 0x2e80 else 0.5 for ch in str(s))
+
+
+def check(c, base="."):
+    e = []
+    if not isinstance(c, dict):
+        return ["整份 card.json 必须是一个对象"]
+    for k in ("product", "market", "headline", "flip"):
+        if not isinstance(c.get(k), str) or not c[k].strip():
+            e.append(f"{k} 必填")
+    today = day(c.get("checked_on"))
+    if not today:
+        e.append("checked_on 要写成 YYYY-MM-DD")
+    if c.get("verdict") not in VERDICTS:
+        e.append(f"verdict 只能是 {VERDICTS}")
+    if c.get("kind") not in KINDS:
+        e.append(f"kind 只能是 {KINDS}")
+
+    def src(x, where, need_url=True):
+        if not isinstance(x, dict):
+            e.append(f"{where} 必须是对象")
+            return False
+        if x.get("source") not in SOURCES:
+            e.append(f"{where}.source 只能是 {SOURCES}")
+        u = x.get("url")
+        if need_url and not (isinstance(u, str) and u.startswith(("https://", "http://"))):
+            e.append(f"{where}.url 要有可点开的链接")
+        return True
+
+    def past(v, where):
+        d = day(v)
+        if not d:
+            e.append(f"{where} 要写成 YYYY-MM-DD")
+        elif today and d > today:
+            e.append(f"{where} 晚于查询日")
+
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9'&. -]{2,40}", str(c.get("term") or "")):
+        e.append("term 必填：买家会搜的英文品名，2 到 4 个词，例如 seat gap filler，脚本靠它生成看视频、看广告的入口")
+    for i, x in enumerate(c.get("links") or []):
+        if not isinstance(x, dict) or not x.get("text") or not str(x.get("url", "")).startswith("http"):
+            e.append(f"links[{i}] 要有 text 和完整网址 url")
+    for x in c.get("series") or []:
+        try:
+            y = yoy(series(x, base, today)["points"])
+            if y and y[0] <= y[1] and (c.get("trend") or {}).get("call") == "真在涨":
+                e.append(f"「{x['title']}」最近 4 周平均 {y[0]}，去年同期 {y[1]}，没比去年高，trend.call 不能写「真在涨」")
+        except ValueError as v:
+            e.append(str(v))
+    t = c.get("trend")
+    if c.get("series") or t is not None:
+        if not isinstance(t, dict) or t.get("call") not in TREND or not t.get("why"):
+            e.append(f"放了曲线就要写 trend：call 只能是 {TREND}，why 一句话说凭什么。每年同月都冲高是季节货，不能写真在涨")
+        elif size(t["why"]) > 70:
+            e.append("trend.why 太长，压到 70 字内")
+    if len(c.get("series") or []) > 3:
+        e.append("series 最多 3 条")
+    ads = c.get("ads")
+    if not isinstance(ads, dict) or ads.get("status") not in AD_STATUS:
+        e.append(f"ads.status 只能是 {AD_STATUS}")
+    else:
+        items = ads.get("items", [])
+        if not isinstance(items, list):
+            e.append("ads.items 必须是列表")
+            items = []
+        if ads.get("unsure") is not None and (isinstance(ads["unsure"], bool) or not isinstance(ads["unsure"], int) or ads["unsure"] < 0):
+            e.append("ads.unsure 写拿不准的家数，是个整数")
+        if items and ads.get("scope") not in SCOPE:
+            e.append("ads.scope 要写「同款」或「同类」：在投的和下面有销量的，是不是同一件货")
+        if ads["status"] == "查到" and not items:
+            e.append("ads.status 写了「查到」，但 ads.items 是空的")
+        if ads["status"] != "查到" and items:
+            e.append("ads.items 有内容时，ads.status 必须是「查到」")
+        if ads["status"] == "没查成" and not ads.get("tried"):
+            e.append("ads.status 写「没查成」，要在 ads.tried 写明用哪个浏览器开的、卡在哪。网页搜索工具和普通抓取不算开过；Codex 桌面版先用自带浏览器开一次：cua_repl 里写 await cua.createBrowserTab(\"iab\", 网址, { visible: true })")
+        if ads["status"] == "没有相关广告" and not (ads.get("keywords") and str(ads.get("url", "")).startswith("http")):
+            e.append("说「没有相关广告」，要写清搜过的 keywords 和搜索页 url")
+        for i, a in enumerate(items):
+            if src(a, f"ads.items[{i}]"):
+                past(a.get("started_on"), f"ads.items[{i}].started_on")
+                if not a.get("advertiser"):
+                    e.append(f"ads.items[{i}].advertiser 必填")
+                if a.get("landing") and not str(a["landing"]).startswith("http"):
+                    e.append(f"ads.items[{i}].landing 要写完整网址")
+    for key in ("demand", "against", "blockers", "why", "risks", "next"):
+        if not isinstance(c.get(key, []), list):
+            e.append(f"{key} 必须是列表")
+            c[key] = []
+    for i, s in enumerate(c.get("demand", [])):
+        if src(s, f"demand[{i}]"):
+            past(s.get("date"), f"demand[{i}].date")
+            if s.get("type") not in TYPES:
+                e.append(f"demand[{i}].type 只能是 {tuple(TYPES)}")
+            for k in ("metric", "object", "value", "market"):
+                if not s.get(k):
+                    e.append(f"demand[{i}].{k} 必填")
+            if "number" in s and not num(s["number"]):
+                e.append(f"demand[{i}].number 必须是数字")
+    for i, s in enumerate(c.get("against", [])):
+        if src(s, f"against[{i}]") and not s.get("text"):
+            e.append(f"against[{i}].text 必填")
+    for i, s in enumerate(c.get("blockers", [])):
+        if src(s, f"blockers[{i}]") and not s.get("text"):
+            e.append(f"blockers[{i}].text 必填")
+    for key, most in (("why", 2), ("blockers", 3), ("against", 3), ("risks", 3)):
+        if len(c.get(key, [])) > most:
+            e.append(f"{key} 最多 {most} 条，留最要紧的")
+    for key, most in (("headline", 60), ("flip", 80)):
+        if size(c.get(key, "")) > most:
+            e.append(f"{key} 太长，压到 {most} 字内")
+    for key in ("why", "blockers", "against", "risks", "next"):
+        for i, x in enumerate(c.get(key, [])):
+            if size(x.get("text", "") if isinstance(x, dict) else x) > 70:
+                e.append(f"{key}[{i}] 太长，压到 70 字内，一条只说一件事")
+    if not 1 <= len(c.get("next", [])) <= 3:
+        e.append("next 要有 1–3 条")
+    m = c.get("money")
+    if m is not None:
+        if not isinstance(m, dict):
+            e.append("money 必须是对象或 null")
+        else:
+            for k in ("price", "cost", "shipping", "fee_rate", "refund_rate"):
+                if m.get(k) is not None and (not num(m[k]) or m[k] < 0):
+                    e.append(f"money.{k} 必须是非负数字，不知道就写 null")
+            for k in ("fee_rate", "refund_rate"):
+                if num(m.get(k)) and m[k] >= 1:
+                    e.append(f"money.{k} 写小数，例如 0.05")
+            if num(m.get("price")) and m["price"] == 0:
+                e.append("money.price 不能为 0")
+    blob = json.dumps(c, ensure_ascii=False)
+    e += [f"不要写「{w}」" for w in HYPE if w in blob]
+    return e
+
+
+def economics(c):
+    m = c.get("money") or {}
+    names = {"price": "售价", "cost": "货成本", "shipping": "每单运费", "fee_rate": "平台和支付费率", "refund_rate": "退款率"}
+    miss = [n for k, n in names.items() if m.get(k) is None]
+    if miss:
+        return {"missing": miss}
+    left = m["price"] * (1 - m["fee_rate"] - m["refund_rate"]) - m["cost"] - m["shipping"]
+    r = {"left": left, "cur": m.get("currency", "USD")}
+    if left > 0:
+        r.update(cpa=left, roas=m["price"] / left, stop=left * STOP_X, budget=left * STOP_X * 3)
+    return r
+
+
+def trends(c):
+    groups = {}
+    for s in c.get("demand", []):
+        if num(s.get("number")) and s["source"] in SOLID:
+            groups.setdefault((s["metric"], s["object"], s["market"]), []).append(s)
+    out = []
+    for (metric, obj, _), rows in groups.items():
+        rows.sort(key=lambda s: s["date"])
+        a, b = rows[0], rows[-1]
+        if a["date"] == b["date"]:
+            continue
+        diff = b["number"] - a["number"]
+        better = -diff if b.get("lower_is_better") else diff
+        word = "升了" if better > 0 else "降了" if better < 0 else "没变"
+        out.append(f"{obj} {metric}：{a['date']} 为 {a['value']}，{b['date']} 为 {b['value']}，{word}")
+    return out
+
+
+def judge(c):
+    today = day(c["checked_on"])
+    ads = []
+    for a in c["ads"].get("items", []):
+        ads.append(dict(a, days=(today - day(a["started_on"])).days))
+    ads.sort(key=lambda a: -a["days"])
+    good = [a for a in ads if a["source"] in SOLID and not a.get("low_impression")]
+    # 文案或素材相同的不同主页，用同一个 operator 名归并，只算一家
+    sellers = {str(a.get("operator") or a["advertiser"]).strip().lower() for a in good}
+    kinds = {TYPES[s["type"]] for s in c.get("demand", []) if s["source"] in SOLID and s["market"] == c["market"]}
+    if good and (good[0]["days"] >= AD_DAYS_MIN or len(sellers) >= 2):
+        kinds.add("投放")
+    eco = economics(c)
+    verdict, why = c["verdict"], []
+    if verdict == "值得测":
+        if len(kinds) < 2:
+            why.append("看到的独立证据不足两类")
+        if c["ads"]["status"] == "没查成":
+            why.append("广告库没查成，不知道有没有人在投")
+        if not [x for x in c.get("against", []) if x["source"] in SOLID]:
+            why.append("还没找到有出处的反例")
+        if c.get("blockers"):
+            why.append("有硬风险没过关")
+        if "missing" in eco:
+            why.append("保本线缺：" + "、".join(eco["missing"]))
+        if why:
+            verdict = "先看着"
+    if "left" in eco and eco["left"] <= 0:
+        if verdict != "别碰":
+            why.append("按你给的数，不算广告费就已经亏了")
+        verdict = "别碰"
+    return dict(ads=ads, good=good, sellers=len(sellers), kinds=sorted(kinds), eco=eco,
+                verdict=verdict, down=why, trends=trends(c),
+                fresh=sum(a["days"] <= 7 for a in good))
+
+
+def latest(c):
+    """同一对象、同一指标只留最新一条，旧的留给「在变热吗」。"""
+    seen = {}
+    for s in sorted(c.get("demand", []), key=lambda s: s["date"]):
+        seen[(s["metric"], s["object"], s["market"])] = s
+    return list(seen.values())
+
+
+def ad_line(c, j):
+    st = c["ads"]["status"]
+    if st == "没查成":
+        return "广告库没查成，不代表没人投"
+    if st == "没有相关广告":
+        return "搜了 " + "、".join(c["ads"]["keywords"]) + "，没看到在投这个品的广告"
+    if not j["good"]:
+        return "只有低展示或未核实的广告，不算有效投放"
+    return f"看到 {j['sellers']} 家在投，最久的一条已 {j['good'][0]['days']} 天，其中近 7 天新起 {j['fresh']} 条" + (f"，另有 {c['ads']['unsure']} 家拿不准" if c["ads"].get("unsure") else "") + ("。这些是同类货，不是有销量的那条链接" if c["ads"].get("scope") == "同类" else "")
+
+
+def rows(j):
+    """每家只留投得最久的一条，不让一家占满整张图。"""
+    seen = {}
+    for a in j["ads"]:
+        seen.setdefault(str(a.get("operator") or a["advertiser"]).strip().lower(), []).append(a)
+    return [dict(v[0], count=len(v)) for v in seen.values()]
+
+
+def heat(c, j, base):
+    """「在变热吗」：先给判断，再给和去年同期比，最后才是两个日期的升降。"""
+    t = c.get("trend") or {}
+    o = [f"{t['call']}：{t['why']}"] if t else []
+    o += [f"{s['title']}：{yoy_text(s['points'])}" for s in (series(x, base) for x in c.get("series") or []) if yoy_text(s["points"])]
+    return o + j["trends"] or ["没有两个日期可比，不知道"]
+
+
+def entries(c, j):
+    """「自己点开看」：先放投得最久那家的落地页。"""
+    land = next((a["landing"] for a in j["good"] + j["ads"] if a.get("landing")), "")
+    return doors(c["term"], land, c["market"], c.get("links") or [])
+
+
+def money_line(j):
+    k = j["eco"]
+    if "missing" in k:
+        return "算不了，缺：" + "、".join(k["missing"])
+    if k["left"] <= 0:
+        return f"每单广告前先亏 {-k['left']:.2f} {k['cur']}"
+    return f"保本 CPA {k['cpa']:.2f} {k['cur']}，保本 ROAS {k['roas']:.2f}。每条素材花到 {k['stop']:.0f} {k['cur']} 还没出单就停，测 3 条最多花 {k['budget']:.0f} {k['cur']}"
+
+
+def text(c, j, base="."):
+    o = [f"**{c['product']}｜{j['verdict']}**（{c['market']}，{c['checked_on']}）", "", c["headline"]]
+    if j["down"]:
+        o.append("原结论「" + c["verdict"] + "」被脚本改为「" + j["verdict"] + "」：" + "；".join(j["down"]) + "。")
+    link = c["ads"].get("url")
+    o += ["", f"- **谁在投**：{ad_line(c, j)}" + (f"（[广告库]({link})）" if link else "") + f"。判断：{c['kind']}"]
+    if c.get("demand"):
+        o.append("- **有人要吗**：" + "；".join(f"{s['object']} {s['metric']} {s['value']}（[{s['source']}]({s['url']})，{s['date']}）" for s in latest(c)))
+    else:
+        o.append("- **有人要吗**：还没有证据")
+    o.append("- **在变热吗**：" + "；".join(heat(c, j, base)))
+    o.append("- **自己点开看**：" + door_text(entries(c, j)))
+    if c.get("why"):
+        o.append("- **可能的原因**：" + "；".join(c["why"]))
+    o.append("- **最强反例**：" + ("；".join(f"{x['text']}（[{x['source']}]({x['url']})）" for x in c.get("against", [])) or "还没找到"))
+    if c.get("blockers"):
+        o.append("- **先过这关**：" + "；".join(f"{x['text']}（[{x['source']}]({x['url']})）" for x in c["blockers"]))
+    if c.get("risks"):
+        o.append("- **要人核实**：" + "；".join(c["risks"]))
+    o += [f"- **投得起吗**：{money_line(j)}", f"- **看到什么就翻案**：{c['flip']}", "", "**明天就做**"]
+    o += [f"{i}. {x}" for i, x in enumerate(c["next"], 1)]
+    ask = c.get("paste_request") or (PASTE.format(link) if link and c["ads"]["status"] == "没查成" else "")
+    if ask:
+        o += ["", ask]
+    return "\n".join(o)
+
+
+CSS = """:root{--ink:#1d1b18;--mute:#746d63;--line:#e2dbcf;--bg:#f6f2ea;--card:#fffdf8;--go:#17663f;--wait:#96600a;--no:#a5281f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 18px 48px}.top{display:flex;justify-content:space-between;gap:18px;align-items:flex-start}
+h1{font-size:26px;line-height:1.3;margin:4px 0 0}.meta,.src{color:var(--mute);font-size:13px}.v{flex:none;font-size:22px;font-weight:700;border:3px solid;border-radius:8px;padding:6px 14px}
+.go{color:var(--go)}.wait{color:var(--wait)}.no{color:var(--no)}.lead{font-size:20px;line-height:1.5;margin:20px 0}.down{border-left:4px solid var(--wait);padding:4px 12px;margin:0 0 20px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}h2{font-size:15px;margin:0 0 8px}p,ul,ol{margin:0}ul,ol{padding-left:1.25em}li+li{margin-top:6px}
+.stop{border-color:var(--no)}.stop h2{color:var(--no)}.bar{margin-top:12px}.bar div{display:flex;justify-content:space-between;gap:12px;font-size:14px}.bar .go2{justify-content:flex-start;gap:4px 14px;font-size:13px;margin-top:2px}.bar i{display:block;height:10px;border-radius:0 4px 4px 0;background:#2f6f9f;margin-top:3px;min-width:3px}.bar.low i{background:#c9c1b4}
+a{color:#1f5f8f;overflow-wrap:anywhere}.big{font-size:20px;font-weight:650}pre{white-space:pre-wrap;font:inherit;margin:0}"""
+
+
+def page(c, j, base="."):
+    h = lambda s: html.escape(str(s), quote=True)
+    a = lambda x: f'<a href="{h(x["url"])}" rel="noopener noreferrer">{h(x["source"])}</a>'
+    cls = {"值得测": "go", "先看着": "wait", "别碰": "no"}[j["verdict"]]
+    sec = lambda t, b: f"<section><h2>{t}</h2>{b}</section>"
+    ul = lambda xs, tag="ul": f"<{tag}>" + "".join(f"<li>{x}</li>" for x in xs) + f"</{tag}>"
+    top = max([x["days"] for x in j["ads"]] or [1]) or 1
+    bars = "".join(
+        f'<div class="bar{" low" if x.get("low_impression") or x["source"] not in SOLID else ""}"><div><span>{h(x["advertiser"])}'
+        f'{"，多版本" if x.get("multi_version") else ""}{"，低展示" if x.get("low_impression") else ""}{"，共 %d 条" % x["count"] if x["count"] > 1 else ""}</span>'
+        f'<span>{x["days"]} 天 {a(x)}</span></div><i style="width:{max(1, round(x["days"] / top * 100))}%"></i>'
+        f'<span class="src">{h(x.get("angle", ""))}</span>{door_html([(t, u) for t, u in doors("", x.get("landing", ""), c["market"])])}</div>' for x in rows(j)[:8])
+    lib = f' <a href="{h(c["ads"]["url"])}">打开广告库</a>' if str(c["ads"].get("url", "")).startswith("http") else ""
+    b = [f'<div class="top"><div><div class="meta">{h(c["market"])}，{h(c["checked_on"])}，{h(c["kind"])}</div><h1>{h(c["product"])}</h1></div><div class="v {cls}">{j["verdict"]}</div></div>',
+         f'<p class="lead">{h(c["headline"])}</p>']
+    if j["down"]:
+        b.append(f'<p class="down">脚本把「{h(c["verdict"])}」改为「{j["verdict"]}」：{h("；".join(j["down"]))}</p>')
+    if c.get("blockers"):
+        b.append('<section class="stop"><h2>先过这关</h2>' + ul([f'{h(x["text"])} <span class="src">{a(x)}</span>' for x in c["blockers"]]) + "</section>")
+    b.append(sec("谁在花钱投", f"<p>{h(ad_line(c, j))}{lib}</p>{bars}"))
+    b.append(sec("有人要吗", ul([f'{h(s["object"])}，{h(s["metric"])}：<b>{h(s["value"])}</b> <span class="src">{h(s["date"])} {a(s)}</span>' for s in latest(c)]) if c.get("demand") else "<p>还没有证据</p>"))
+    b.append(sec("在变热吗", (f'<p class="big">{h(c["trend"]["call"])}</p><p>{h(c["trend"]["why"])}</p>' if c.get("trend") else "") + (ul(map(h, j["trends"])) if j["trends"] else "" if c.get("trend") else "<p>没有两个日期可比，不知道</p>") + "".join(figure(series(x, base)) for x in c.get("series") or [])))
+    b.append(sec("自己点开看", door_html(entries(c, j))))
+    if c.get("why"):
+        b.append(sec("可能的原因", ul(map(h, c["why"]))))
+    b.append(sec("最强反例", ul([f'{h(x["text"])} <span class="src">{a(x)}</span>' for x in c.get("against", [])]) if c.get("against") else "<p>还没找到</p>"))
+    if c.get("risks"):
+        b.append(sec("要人核实", ul(map(h, c["risks"]))))
+    b.append(sec("投得起吗", f'<p class="big">{h(money_line(j))}</p>'))
+    b.append(sec("看到什么就翻案", f'<p>{h(c["flip"])}</p>'))
+    b.append(sec("明天就做", ul(map(h, c["next"]), "ol")))
+    if c.get("paste_request"):
+        b.append(sec("请你补一下", f'<pre>{h(c["paste_request"])}</pre>'))
+    return f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{h(c["product"])}爆款卡</title><style>{CSS}{STYLE}</style></head><body><main>{"".join(b)}</main></body></html>'
+
+
+def main():
+    p = argparse.ArgumentParser(description="校验并生成爆款卡")
+    p.add_argument("card")
+    p.add_argument("-o", "--output")
+    o = p.parse_args()
+    try:
+        with open(o.card, encoding="utf-8") as f:
+            c = json.load(f)
+    except (OSError, ValueError) as x:
+        print(f"读不了 card.json：{x}", file=sys.stderr)
+        return 2
+    base = os.path.dirname(os.path.abspath(o.card))
+    errs = check(c, base)
+    if errs:
+        print("没有出卡，先改这些：\n- " + "\n- ".join(errs), file=sys.stderr)
+        return 2
+    j = judge(c)
+    if o.output:
+        with open(o.output, "w", encoding="utf-8") as f:
+            f.write(page(c, j, base))
+    print(text(c, j, base))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

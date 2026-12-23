@@ -1,0 +1,38 @@
+{
+  "product": "示例商品（虚构数据，只示范字段）",
+  "term": "example gadget",
+  "market": "US",
+  "checked_on": "2026-12-22",
+  "kind": "投放款",
+  "verdict": "值得测",
+  "headline": "有两家在持续投，也有人买，但差评集中在尺寸，先用尺寸演示这个角度小额测。",
+  "ads": {
+    "status": "查到",
+    "scope": "同款",
+    "url": "https://example.com/ad-library-search",
+    "keywords": ["example gadget"],
+    "unsure": 1,
+    "items": [
+      {"advertiser": "示例店 A", "started_on": "2026-11-10", "url": "https://example.com/ad-a", "source": "看到的", "multi_version": true, "low_impression": false, "landing": "https://shop.example.com/gadget", "angle": "前后对比"},
+      {"advertiser": "示例店 B", "started_on": "2026-12-18", "url": "https://example.com/ad-b", "source": "看到的", "multi_version": false, "low_impression": false, "angle": "送礼"}
+    ]
+  },
+  "demand": [
+    {"type": "sales", "metric": "月购", "object": "示例链接 A", "value": "2K+", "number": 2000, "lower_is_better": false, "date": "2026-12-22", "market": "US", "url": "https://example.com/item-a", "source": "你给的"},
+    {"type": "sales", "metric": "日均件数", "object": "示例链接 B", "value": "约 120 件", "number": 120, "lower_is_better": false, "date": "2026-11-30", "market": "US", "url": "https://example.com/item-b", "source": "看到的"},
+    {"type": "sales", "metric": "日均件数", "object": "示例链接 B", "value": "约 180 件", "number": 180, "lower_is_better": false, "date": "2026-12-20", "market": "US", "url": "https://example.com/item-b", "source": "看到的"}
+  ],
+  "trend": {"call": "说不准", "why": "只看到 10 天，没有去年同期可比"},
+  "series": [
+    {"title": "示例链接 B 每天件数", "unit": "件/天", "approx": true, "from": "2026-12-11", "values": [120, 130, null, 150, 160, 155, 170, 175, 180, 180], "note": "12 月 13 日没采到", "url": "https://example.com/item-b"}
+  ],
+  "links": [{"text": "开箱视频", "url": "https://example.com/video"}],
+  "why": ["可能是使用前后差别一眼能看懂"],
+  "against": [{"text": "差评反复提到尺寸偏小", "url": "https://example.com/item-a", "source": "你给的"}],
+  "blockers": [],
+  "risks": ["外观专利没有查"],
+  "money": {"currency": "USD", "price": 39.9, "cost": 8, "shipping": 6, "fee_rate": 0.05, "refund_rate": 0.08},
+  "flip": "7 天后两家都停投，就降为先看着",
+  "next": ["拍 1 条尺寸实测素材", "核外观专利", "按 3 天测试方案小额测"],
+  "paste_request": ""
+}

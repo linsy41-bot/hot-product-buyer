@@ -1,0 +1,29 @@
+import datetime as dt, os, tempfile, unittest
+import view
+
+S = dict(title="热度", unit="点", url="https://a.com", **{"from": "2026-12-01"})
+
+
+class T(unittest.TestCase):
+    def test_reads_google_table(self):
+        self.assertEqual(view.read_table("x\ty1\n\u202aDec 19, 2021\u202c\t12\n\u202aDec 26, 2021\u202c\t<1\n2022年1月2日\t100"), [(dt.date(2021, 12, 19), 12), (dt.date(2021, 12, 26), 0), (dt.date(2022, 1, 2), 100)])
+    def test_series_from_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "t.txt"), "w", encoding="utf-8") as f: f.write("\n".join(f"Dec {i}, 2026\t{i}" for i in range(1, 8)))
+            self.assertEqual(view.series(dict(title="a", unit="b", url="https://a.com", file="t.txt"), d)["points"][-1], (dt.date(2026, 12, 7), 7))
+    def test_bad_series_rejected(self):
+        for bad in (dict(values=[1, 2, 3]), dict(values=[1, 2, 3, 4, -5]), dict(values=[1, 2, 3, 4, "5"]), dict(file="没有.txt"), dict(values=[1] * 6, url="x"), dict(points=[["2026-12-02", 1], ["2026-12-01", 2]] * 3)):
+            with self.assertRaises(ValueError, msg=str(bad)): view.series({**S, **bad})
+        with self.assertRaises(ValueError): view.series(dict(S, values=[1] * 9), today=dt.date(2026, 12, 5))
+    def test_line_breaks_at_gap(self):
+        g = view.line(view.series(dict(S, values=[1, 2, None, 4, 5, 6]))); self.assertEqual(g.count("<polyline"), 2)
+        self.assertIn("<svg", view.line(view.series(dict(S, values=[0] * 5))))
+    def test_donut_adds_rest(self):
+        self.assertIn("其他<b>10%", view.donut([("甲", 60), ("乙", 30)])); self.assertNotIn("其他", view.donut([("甲", 100)]))
+    def test_doors(self):
+        d = dict(view.doors("Knee Massager", "https://www.brand.com/p", "美国"))
+        self.assertTrue(d["TikTok 视频"].endswith("/tag/kneemassager")); self.assertTrue(d["Google 广告"].endswith("region=US&domain=brand.com")); self.assertIn("country=US", d["Meta 广告"])
+        self.assertNotIn("Google 广告", dict(view.doors("x y", "https://www.amazon.com/dp/1"))); self.assertIn("country=ALL", dict(view.doors("x y", "", "火星"))["Meta 广告"])
+
+
+if __name__ == "__main__": unittest.main()
