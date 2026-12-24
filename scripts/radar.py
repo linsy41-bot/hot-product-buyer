@@ -12,6 +12,7 @@
 退出码：0 正常；2 有错，没有产出；3 没联上网。
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import datetime as dt
 import html
@@ -146,20 +147,29 @@ def junk(name):
     return len(t) >= 6 and not re.search(r"\d", name) and all(unicodedata.name(ch, "").startswith("LATIN") for w in t for ch in w) and sum(len(w) <= 2 for w in t) >= 0.7 * len(t)
 
 
-def collect(d):
+def fetch(d):
+    """取公开榜，同一天只取一次；同时开 6 路，不给对方添堵。返回没取到的。"""
     os.makedirs(d, exist_ok=True)
-    today, bad = dt.date.today(), []
-    for name, url in FILES.items():
+
+    def one(item):
+        name, url = item
         p = os.path.join(d, name)
-        if os.path.exists(p) and dt.date.fromtimestamp(os.path.getmtime(p)) == today:
-            continue
+        if os.path.exists(p) and dt.date.fromtimestamp(os.path.getmtime(p)) == dt.date.today():
+            return None
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=25) as r:
                 body = r.read()
             with open(p, "wb") as f:
                 f.write(body)
         except OSError as x:
-            bad.append(f"{name}：{x}")
+            return f"{name}：{x}"
+
+    with ThreadPoolExecutor(6) as pool:
+        return [x for x in pool.map(one, FILES.items()) if x]
+
+
+def collect(d):
+    bad = fetch(d)
     print(f"取到 {len(FILES) - len(bad)} / {len(FILES)} 份公开榜单，放在 {d}")
     if bad:
         print("没取到：\n- " + "\n- ".join(bad))

@@ -59,4 +59,42 @@ class FaultySearchWindow(unittest.TestCase):
         self.assertEqual(max(v for _, v in self.curve("https://example.com/x")["points"]), 100)
 
 
+class NewTrends(unittest.TestCase):
+    """新版 Google Trends：看五年每月一个数，看 12 个月每周一个数，最后一段可能没过完。"""
+    V = "19 12 9 9 8 8 7 7 8 6 9 13 19 19 33 46 33 24 35 31 34 48 45 56 78 51 41 38 28 27 23 20 21 20 20 32 59 28 23 21 20 20 28 31 24 24 22 44 89 44 29 35 88 70 69 25 20 21 18 36 100".split()
+
+    def raw(self, word="knee massager"):
+        name = {v: k for k, v in view.MONTHS.items()}
+        return "\n".join(f"{name[(11 + i) % 12 + 1]} {2021 + (11 + i) // 12}, {word}: {v}" for i, v in enumerate(self.V)) + ", Values for this point have partial data available"
+
+    def curve(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "t.txt"), "w", encoding="utf-8") as f:
+                f.write(self.raw())
+            return view.series(dict(title="搜索", url="https://trends.google.com/explore?q=x", file="t.txt"), d)
+
+    def test_months_are_read_and_the_unfinished_one_is_left_out(self):
+        t = view.read_table(self.raw())
+        self.assertEqual((len(t), t[0], t[-1]), (60, (dt.date(2021, 12, 1), 19), (dt.date(2026, 11, 1), 36)))
+        self.assertIn("12 月还没过完，目前 100", self.curve()["note"])
+
+    def test_weeks_across_new_year(self):
+        t = view.read_table("Dec 21 - Dec 28, 2025, r36s: 93\nDec 28, 2025 - Jan 4, 2026, r36s: 58\nJan 4 - Jan 11, 2026, r36s: <1\nDec 20 - Dec 27, 2026, r36s: 100, Values for this point have partial data available")
+        self.assertEqual(t, [(dt.date(2025, 12, 21), 93), (dt.date(2025, 12, 28), 58), (dt.date(2026, 1, 4), 0)])
+
+    def test_months_compare_with_the_same_month(self):
+        p = self.curve()["points"]
+        self.assertEqual((view.yoy_text(p), view.after_text(p)), ("11 月整月 36，去年同月 44", "去年接下来 12 月 89，1 月 44"))
+        self.assertIn("去年这时往后", view.versus(self.curve()))
+
+    def test_every_month_touching_the_fault_is_dropped(self):
+        self.assertEqual([d.month for d, v in self.curve()["points"] if v is None], [3, 4, 5, 6, 7])
+
+    def test_two_words_in_one_file_are_refused(self):
+        self.assertRaises(ValueError, view.read_table, self.raw() + "\n" + self.raw("door hinge"))
+
+    def test_month_rows_from_a_sheet(self):
+        self.assertEqual(view.read_table("Month,knee massager\n2021-12,19\n2022-01,<1"), [(dt.date(2021, 12, 1), 19), (dt.date(2022, 1, 1), 0)])
+
+
 if __name__ == "__main__": unittest.main()

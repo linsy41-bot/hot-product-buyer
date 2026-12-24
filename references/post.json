@@ -1,0 +1,30 @@
+{
+ "since": "2026-10-04",
+ "seen": "2026-12-23",
+ "url": "https://pe.usps.com/text/dmm300/Notice123.htm",
+ "what": "USPS Ground Advantage 商业价，按最近、中间（第 5 区）、最远",
+ "lb": {
+  "0.99": [7.33, 8.24, 8.95],
+  "1": [8.01, 9.29, 11.22],
+  "2": [8.39, 10.5, 13.42],
+  "3": [9.04, 12.12, 16.3],
+  "4": [9.93, 13.89, 19.06],
+  "5": [10.35, 14.53, 20.24],
+  "6": [10.52, 15.33, 21.73],
+  "7": [10.61, 15.95, 22.88],
+  "8": [10.75, 16.54, 23.95],
+  "9": [11.66, 17.16, 25.14],
+  "10": [12.56, 17.81, 26.39]
+ },
+ "fbt": 3.58,
+ "fbt_url": "https://taxomate.com/fees/tiktok-shop-fbt-fulfillment-fee",
+ "fbt_what": "TikTok 官方仓发一件的起步价，含拣货、打包和邮费。第三方整理的数，只发 TikTok Shop 的单，按重量往上加，以后台价目为准",
+ "freight": {
+  "seen": "2026-12-23",
+  "air_days": 14,
+  "air": [4.6, 10],
+  "sea": [1.6, 2.8],
+  "what": "从中国到美国，每公斤美元 [底价, 没报价时先填]。底价是货代公开价里最低的一档，空运那个还不含清关和送货；没报价先填的空运 10 美元，来源写的是含关税、包送到门的价，再另算一遍关税就是往高里估。都是货代自己写的参考价，不是报价单；带电、液体更贵，体积大的按体积重算",
+  "urls": ["https://fasarylogistics.com/air-freight-from-china-to-usa/", "https://yusupply.com/news/business/6295.html", "https://dfhlogistics.com/shipping-cost-from-china-to-usa-per-kg/"]
+ }
+}

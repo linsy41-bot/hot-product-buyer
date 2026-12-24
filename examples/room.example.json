@@ -1,0 +1,605 @@
+{
+ "title": "美甲加穿戴甲，这个生意怎么做",
+ "answer": "可以花 1,657 美元试一次，别指望这批赚钱",
+ "lead": "先让达人在 TikTok Shop 带 3 盒装，看有没有人买、掉不掉。80 美元的套装先不投：没人买过，账也付不起广告。",
+ "verdict": "小步试",
+ "checked_on": "2026-12-23",
+ "term": "press on nails",
+ "market": "US",
+ "market_name": "美国",
+ "offers": [
+  {
+   "name": "入门套装",
+   "place": "自己网站，投 Meta",
+   "media": "meta",
+   "price": 79.99,
+   "cost": 18,
+   "shipping": 9.3,
+   "fee_rate": 0.03,
+   "commission": 0,
+   "refund_rate": 0.07,
+   "target_profit": 10,
+   "assumed": [
+    "cost",
+    "duty_rate",
+    "inbound",
+    "shipping",
+    "fee_rate",
+    "refund_rate",
+    "weight_lb"
+   ],
+   "rival": {
+    "name": "Ersa",
+    "price": 79.99,
+    "url": "https://ersanails.com/products/ersa-starter-kit-timeless-edit?country=US&currency=USD",
+    "spec": "任选 3 盒手工凝胶甲片，外加全套工具"
+   },
+   "inbound": 4.54,
+   "duty_rate": 0.253,
+   "weight_lb": 1
+  },
+  {
+   "name": "3 盒加胶（达人带）",
+   "place": "TikTok Shop，达人带",
+   "media": "creator",
+   "price": 29.99,
+   "cost": 6.4,
+   "shipping": 4.5,
+   "fee_rate": 0.06,
+   "commission": 0.2,
+   "refund_rate": 0.05,
+   "target_profit": 5,
+   "assumed": [
+    "cost",
+    "duty_rate",
+    "inbound",
+    "shipping",
+    "fee_rate",
+    "refund_rate",
+    "weight_lb"
+   ],
+   "inbound": 2.72,
+   "goods": "3 盒加胶",
+   "duty_rate": 0.253,
+   "rival": {
+    "name": "KISS 三盒装",
+    "price": 17.97,
+    "spec": "沃尔玛在卖，90 片，自带背胶不用涂，圣诞款",
+    "url": "https://www.walmart.com/ip/Kiss-Impress-Press-On-Nails-Holiday-Gift-Set-Red-Green-Short-Squoval-90-Count/19431208019"
+   },
+   "weight_lb": 0.6,
+   "ship_by": "fbt"
+  },
+  {
+   "name": "3 盒加胶（自己投）",
+   "place": "自己网站，投 Meta",
+   "media": "meta",
+   "price": 39.99,
+   "cost": 6.4,
+   "shipping": 8.3,
+   "fee_rate": 0.03,
+   "commission": 0,
+   "refund_rate": 0.05,
+   "target_profit": 5,
+   "assumed": [
+    "cost",
+    "duty_rate",
+    "inbound",
+    "fee_rate",
+    "refund_rate",
+    "weight_lb"
+   ],
+   "known": {
+    "shipping": "USPS 官网价，不满 1 磅中间那档 8.24 美元，取整"
+   },
+   "inbound": 2.72,
+   "goods": "3 盒加胶",
+   "duty_rate": 0.253,
+   "rival": {
+    "name": "KISS 三盒装",
+    "price": 17.97,
+    "spec": "沃尔玛在卖，90 片，自带背胶不用涂，圣诞款",
+    "url": "https://www.walmart.com/ip/Kiss-Impress-Press-On-Nails-Holiday-Gift-Set-Red-Green-Short-Squoval-90-Count/19431208019"
+   },
+   "weight_lb": 0.6
+  },
+  {
+   "name": "单盒甲片",
+   "place": "自己网站，投 Meta",
+   "media": "meta",
+   "price": 12.99,
+   "cost": 1.8,
+   "shipping": 8.3,
+   "fee_rate": 0.03,
+   "commission": 0,
+   "refund_rate": 0.05,
+   "target_profit": 2,
+   "assumed": [
+    "cost",
+    "duty_rate",
+    "inbound",
+    "fee_rate",
+    "refund_rate",
+    "weight_lb"
+   ],
+   "known": {
+    "shipping": "USPS 官网价，不满 1 磅中间那档 8.24 美元，取整"
+   },
+   "rival": {
+    "name": "KISS 单盒",
+    "price": 6.27,
+    "spec": "沃尔玛在卖，30 片，自带背胶不用涂",
+    "url": "https://www.walmart.com/ip/Kiss-Impress-Color-Short-Squoval-Press-On-Nails-Pink-30-Pieces/496914235"
+   },
+   "inbound": 1.36,
+   "duty_rate": 0.253,
+   "weight_lb": 0.3
+  }
+ ],
+ "main": 1,
+ "cpa": {
+  "value": 41.06,
+  "what": "美妆品牌在 Meta 出一单的中位数，不是专门的美甲，新号通常更贵",
+  "url": "https://www.triplewhale.com/blog/facebook-ads-benchmarks"
+ },
+ "media": [
+  {
+   "name": "TikTok Shop 达人",
+   "do": "样品过关、货到了就约",
+   "why": "卖出去才付佣金，开卖前一分广告费都不花。顺便攒下真买家看过的视频。"
+  },
+  {
+   "name": "Meta",
+   "do": "这一轮不投",
+   "why": "80 美元的套装还没人买过，3 盒装卖得动也证明不了它。账也不够：套装出厂价要从 18 美元谈到 5.66 美元，每单才留得住 10 美元，基本谈不下来。"
+  },
+  {
+   "name": "Google",
+   "do": "有人搜你的牌子再开",
+   "why": "没人认识你的时候，先花这笔钱是替别人打广告。"
+  }
+ ],
+ "total": 5000,
+ "budget": [
+  {
+   "name": "120 份 3 盒加胶，其中 15 份送达人",
+   "usd": 1289,
+   "offer": 1,
+   "qty": 120
+  },
+  {
+   "name": "拍摄",
+   "usd": 150
+  },
+  {
+   "name": "打样和税号核对",
+   "usd": 150
+  },
+  {
+   "name": "寄 15 份样的运费",
+   "usd": 68
+  },
+  {
+   "name": "留着不动，过关再定",
+   "usd": 3343,
+   "reserve": true
+  }
+ ],
+ "order": {
+  "date": "2027-01-08",
+  "make_days": 3,
+  "ship_days": 10,
+  "sell": "2027-01-25",
+  "closed": [
+   {
+    "from": "2027-01-30",
+    "to": "2027-02-14",
+    "why": "春节前后停工，日期是估的"
+   }
+  ]
+ },
+ "calendar": [
+  {
+   "date": "2026-12-28",
+   "name": "样品到手",
+   "do": "找 5 个人戴 7 天，每天记掉了几片、有几片不合手",
+   "gate": "5 个人都戴满 7 天，每人掉的不超过 2 片。没过就换胶，下单往后推"
+  },
+  {
+   "date": "2027-01-06",
+   "name": "下单前核四样",
+   "do": "胶的成分表和空运鉴定书、甲片结构那条专利、关税怎么算、TikTok 店开没开下来",
+   "gate": "四样都有书面答复。缺一样就不下单"
+  },
+  {
+   "date": "2027-01-08",
+   "name": "下单",
+   "do": "只买现货，空运到美国仓。补货也要赶在停工前"
+  },
+  {
+   "date": "2027-01-25",
+   "name": "寄样",
+   "do": "15 份 3 盒加胶，走 TikTok Shop 的寄样，达人收到后要戴满一周"
+  },
+  {
+   "date": "2027-02-05",
+   "end": "2027-02-28",
+   "name": "达人带货",
+   "do": "15 个达人陆续发视频，不花广告费。每天把卖出、退货填进跟进表"
+  },
+  {
+   "date": "2027-03-08",
+   "name": "复核",
+   "do": "按真报价把账重算一遍。过关就补 3 盒装，没过就换货或者收手。80 美元套装要卖，另做一轮小测"
+  }
+ ],
+ "videos": [
+  {
+   "angle": "戴着干活七天",
+   "borrowed": "原创",
+   "shots": [
+    {
+     "s": 2,
+     "pic": "sink",
+     "how": "特写",
+     "see": "戴着甲片洗碗，留水声",
+     "say": "Day 1. Doing dishes."
+    },
+    {
+     "s": 4,
+     "pic": "hand",
+     "how": "同一角度",
+     "see": "打字，手背朝镜头",
+     "say": "Day 3. Typing all day. Same nails."
+    },
+    {
+     "s": 4,
+     "pic": "box",
+     "how": "中景",
+     "see": "徒手拆快递，别剪",
+     "say": "Day 5. Way too many boxes."
+    },
+    {
+     "s": 5,
+     "pic": "calendar",
+     "how": "同一角度",
+     "see": "两只手摊开，掉几片就数几片",
+     "say": "Day 7. Here's what's left."
+    },
+    {
+     "s": 3,
+     "pic": "tube",
+     "how": "特写",
+     "see": "拿起盒里的胶",
+     "say": "This is the glue. It's in the box."
+    }
+   ],
+   "prep": "一盒甲片、一支胶、手机支架，要真戴满 7 天",
+   "fail": "第 3 天就掉。那是货的问题，别剪辑，先换胶"
+  },
+  {
+   "angle": "不再猜尺码",
+   "borrowed": "原创",
+   "shots": [
+    {
+     "s": 3,
+     "pic": "tips",
+     "how": "俯拍",
+     "see": "一堆散甲片倒在桌上",
+     "say": "Which one fits? No idea."
+    },
+    {
+     "s": 4,
+     "pic": "sizes",
+     "how": "特写",
+     "see": "翻到背面，拍清楚印的号",
+     "say": "These have the size on the back."
+    },
+    {
+     "s": 5,
+     "pic": "hand",
+     "how": "俯拍",
+     "see": "按号排好十片，一片片比",
+     "say": "Match the number. Line up all ten."
+    },
+    {
+     "s": 4,
+     "pic": "timer",
+     "how": "特写",
+     "see": "按住，计时器在画面里",
+     "say": "Press. Hold. That's one hand."
+    },
+    {
+     "s": 3,
+     "pic": "box",
+     "how": "中景",
+     "see": "举起三盒和尺码卡",
+     "say": "Size card's in the box."
+    }
+   ],
+   "prep": "背面真的印了号的甲片，尺码卡，计时器",
+   "fail": "工厂印不了号。印不了，这条就不能拍"
+  },
+  {
+   "angle": "美甲店账单",
+   "borrowed": "别家也在拿美甲店比，画面和台词是新写的",
+   "shots": [
+    {
+     "s": 3,
+     "pic": "bill",
+     "how": "特写",
+     "see": "账单摊开，手指点在总价上",
+     "say": "My last salon bill."
+    },
+    {
+     "s": 3,
+     "pic": "door",
+     "how": "中景",
+     "see": "从美甲店门口走过去，不进",
+     "say": "Not today."
+    },
+    {
+     "s": 6,
+     "pic": "timer",
+     "how": "俯拍",
+     "see": "计时器开着，戴完一双手，快放，计时器别出画面",
+     "say": "I timed it. Both hands, start to finish."
+    },
+    {
+     "s": 4,
+     "pic": "mirror",
+     "how": "近景",
+     "see": "手放脸边，换两个角度",
+     "say": "Be honest. Can you tell?"
+    },
+    {
+     "s": 4,
+     "pic": "tag",
+     "how": "特写",
+     "see": "三盒摆开，手推到镜头前",
+     "say": "Three sets, glue included. Linked."
+    }
+   ],
+   "prep": "你自己的真账单，遮掉店名和卡号，计时器",
+   "fail": "计时太长没人信。超过 15 分钟就换开头"
+  }
+ ],
+ "kit": {
+  "rfq": {
+   "what": "穿戴甲两款：入门套装（4 盒甲片加配件）、简装（3 盒甲片加胶）",
+   "specs": [
+    "短款方圆，固定配色：入门套装 4 色一组，简装 3 色一组",
+    "XS、S、M、L 四个尺码，每片背面印尺码号",
+    "胶要免照灯，按住就能粘牢",
+    "入门套装另配卸甲液、锉刀、推棒、尺码卡、收纳盒",
+    "卸甲液不含乙腈"
+   ],
+   "qty": "样品每款 5 套；首单简装 120 套（每码 30 套）；入门套装先只报价，按 40 套和 200 套两档报",
+   "ask": [
+    "胶（和套装里的卸甲液）的成分表、安全资料（MSDS）、空运鉴定书，瓶身有没有「会瞬间粘住皮肤和眼睛」的英文警示",
+    "背面印号要不要开模，多少钱，几天",
+    "甲片结构图，防溢胶的地方怎么做的",
+    "掉片、少片怎么赔"
+   ]
+  },
+  "creator": {
+   "why_you": "[Name one video of theirs you actually watched, and what you liked.]",
+   "product": "a press-on nail set (3 sets plus the glue, sizes printed on the back)",
+   "idea": "wear one set through a normal week, dishes and all, and show us day 1, 3, 5 and 7 from the same angle. If a nail pops off, keep it in.",
+   "notes": [
+    "If a nail pops off or something looks wrong, say so in the video. I'd love a heads-up too, so I can fix it.",
+    "Please don't mention other brands or make medical claims."
+   ],
+   "need": "your usual nail size, if you know it",
+   "offer": 1,
+   "count": 15,
+   "post": 4.5,
+   "gate": 45,
+   "by": "2027-02-28",
+   "bad": {
+    "what": "说掉了",
+    "days": 7,
+    "min": 30,
+    "limit": 0.1
+   }
+  },
+  "ads": [
+   {
+    "angle": "戴着干活七天",
+    "text": "We wore them through a week of dishes, typing and way too many boxes. Same nails, same angle, every other day. Watch what was left on day 7.",
+    "headline": "One week. Real hands.",
+    "desc": "3 sets and the glue in one box",
+    "check": "5 个人真戴满 7 天，视频是真拍的"
+   },
+   {
+    "angle": "不再猜尺码",
+    "text": "Digging through a pile of loose nails to find your thumb? The size is printed on the back of every nail. Match the number, press, hold.",
+    "headline": "No more guessing sizes",
+    "desc": "Sizes XS to L, size card included",
+    "check": "工厂真能在每片背面印号"
+   },
+   {
+    "angle": "美甲店账单",
+    "text": "Here's my last salon bill. Here's me doing both hands at home with the timer running. You decide.",
+    "headline": "Your nails, your schedule",
+    "desc": "3 press-on sets, glue included",
+    "check": "账单是你自己的，计时没剪过"
+   }
+  ],
+  "landing": {
+   "brand": "YOUR BRAND",
+   "h1": "Three sets of press-on nails, glue included",
+   "sub": "Pick up a set, match the size, press and hold. No lamp, no appointment.",
+   "cta": "Get the 3-pack",
+   "fine": "[Your real shipping time] · [Your real return policy]",
+   "why_title": "Built for hands that do things",
+   "bullets": [
+    {
+     "h": "Made for real days",
+     "p": "Worn through dishes, typing and boxes for a full week before we sold a single one.",
+     "check": true
+    },
+    {
+     "h": "Sizes you can read",
+     "p": "XS to L, with the number on the back of each nail. No more guessing.",
+     "check": true
+    },
+    {
+     "h": "Glue in the box",
+     "p": "No lamp needed. Brush it on, press at the cuticle, hold.",
+     "check": true
+    }
+   ],
+   "inside": [
+    "3 press-on sets in everyday colors",
+    "No-lamp nail glue",
+    "Size card"
+   ],
+   "steps": [
+    "Wash and dry your hands. Push back your cuticles.",
+    "Match the number on the back to your size card.",
+    "Add glue, press at the cuticle, hold.",
+    "To take them off, soak in warm soapy water and slide. Never pull."
+   ],
+   "faq": [
+    {
+     "q": "What if a nail pops off?",
+     "a": "It happens, usually from oil on the nail. Clean, re-glue, press again. [Say what you will replace.]"
+    },
+    {
+     "q": "How do I know my size before I order?",
+     "a": "[Put your sizing photo here: each size next to a coin or a ruler.]"
+    },
+    {
+     "q": "Can I wear them again?",
+     "a": "[Only answer after you have tested it with samples.]"
+    }
+   ],
+   "photos": [
+    "Two hands holding a coffee, daylight, no filter",
+    "Three sets, glue and size card, laid flat",
+    "Close-up: the number on the back of a nail"
+   ],
+   "offer": 1
+  },
+  "verify": [
+   "「戴了一周才开卖」：5 个人真戴满 7 天，留照片",
+   "「背面印尺码」：样品每片都看得清",
+   "「温肥皂水能泡下来」：5 个人都试过，泡不下来就改写法",
+   "运费时效、退货政策：写你真做得到的",
+   "胶的成分、警示语：拿到工厂资料再写上去"
+  ]
+ },
+ "facts": [
+  {
+   "text": "美国 TikTok Shop 手足美甲类 30 天约 980 万美元，11 月 3 日到 12 月 2 日，第三方估算",
+   "url": "https://www.hubfluence.io/tiktok-shop-data/categories/beauty-and-personal-care/hand-foot-and-nail-care",
+   "seen": "看到的"
+  },
+  {
+   "text": "其中美甲套装有 4,253 个商品，一共约 250 万美元，平均每个不到 600 美元，很挤",
+   "url": "https://www.hubfluence.io/tiktok-shop-data/categories/beauty-and-personal-care/hand-foot-and-nail-care",
+   "seen": "看到的"
+  },
+  {
+   "text": "Curvlife 有一条广告在 Meta 投了 507 天，还在投，文案写着「现在只要 9 美元」",
+   "url": "https://www.facebook.com/ads/library/?id=1277393304112104",
+   "kind": "同行在投",
+   "seen": "看到的"
+  },
+  {
+   "text": "Ersa 有一条投了 389 天，还在投",
+   "url": "https://www.facebook.com/ads/library/?id=2293684441106957",
+   "kind": "同行在投",
+   "seen": "看到的"
+  },
+  {
+   "text": "Ersa 的入门套装 79.99 美元，任选 3 盒加工具，XS 到 L 四个尺码。它是手工凝胶款",
+   "url": "https://ersanails.com/products/ersa-starter-kit-timeless-edit?country=US&currency=USD",
+   "seen": "看到的"
+  },
+  {
+   "text": "Curvlife 的一二星评价，第一页约 20 条里，8 条说掉、3 条说不合手、1 条说难卸",
+   "url": "https://www.trustpilot.com/review/curvlife.com?stars=1&stars=2",
+   "seen": "看到的"
+  },
+  {
+   "text": "美国搜 press on nails 的热度，11 月 62，去年同月 54",
+   "url": "https://trends.google.com/explore?date=today%205-y&geo=US&q=press%20on%20nails&hl=en-US",
+   "seen": "看到的"
+  },
+  {
+   "text": "沃尔玛上杂牌 4 套 112 片，带胶贴、推棒和锉刀，只卖 5.99 美元。",
+   "url": "https://www.walmart.com/ip/Vamony-Short-Coffin-Press-Nails-112-Pcs-Fake-Nail-Tips-Kit-Adhesive-Tabs-Mani-Sticks-Files-4-28-Count-White-Pink-French-False-Nails-Gift-Girls-Women/17189065016",
+   "seen": "看到的"
+  },
+  {
+   "text": "USPS 官网商业价：不满 1 磅 7.33 到 8.95 美元，2026 年 10 月 4 日起，没算打包。自己网站的单按这个填",
+   "url": "https://pe.usps.com/text/dmm300/Notice123.htm",
+   "seen": "看到的"
+  },
+  {
+   "text": "TikTok 官方仓发一件 3.58 美元起，第三方整理的数，样品按 4.5 美元算",
+   "url": "https://taxomate.com/fees/tiktok-shop-fbt-fulfillment-fee",
+   "seen": "看到的"
+  },
+  {
+   "text": "中国到美国空派，货代 12 月参考价每公斤 8.5 到 12 美元，已经含关税。样品按 10 美元算，关税又另算了一遍，往高里估。这不是报价单",
+   "url": "https://yusupply.com/news/business/6295.html",
+   "seen": "看到的"
+  },
+  {
+   "text": "TikTok Shop 美国站的平台费：12 月查到的写 6%，另有一家说 8 月起涨到 8%，互相对不上。开店后看后台那一页",
+   "url": "https://www.dropified.com/blog/tiktok-shop-fees/",
+   "seen": "看到的"
+  }
+ ],
+ "views": [
+  "你卖的不是指甲，是少跑一趟美甲店。对手是那张账单，不是别家甲片。",
+  "钱在「不掉」，不在「好看」。款式人人能抄，压库存的也是款式，所以颜色配死，只让买家挑尺码。",
+  "先卖 3 盒加胶，买的是一个答案：有没有人买，掉不掉。每单落袋才 5.45 美元，别指望它发财。",
+  "甲油胶和灯先放一放。要教学、要查成分，灯还带电。"
+ ],
+ "risks": [
+  {
+   "text": "卸甲液含乙腈超过 500 毫克，美国要求儿童打不开的包装。",
+   "url": "https://www.ecfr.gov/current/title-16/chapter-II/subchapter-E/part-1700/section-1700.14"
+  },
+  {
+   "text": "美国把指甲产品当化妆品管，牌子写谁的名字，谁就要留安全证明、报严重不良反应；工厂登记和产品备案，小卖家部分能免。先问清你算不算。",
+   "url": "https://www.fda.gov/cosmetics/cosmetics-laws-regulations/modernization-cosmetics-regulation-act-2022-mocra"
+  },
+  {
+   "text": "防溢胶的甲片结构有美国专利，长得像的话先问律师。",
+   "url": "https://patents.google.com/patent/US12514354B1/en"
+  },
+  {
+   "text": "小包免税已经取消，别指望从国内一单一单直发。",
+   "url": "https://kpmg.com/us/en/taxnewsflash/news/2026/06/cbp-suspends-de-minimis-exemption.html"
+  }
+ ],
+ "wrong": [
+  "Curvlife 的广告喊 9 美元，沃尔玛的 KISS 三盒才 17.97 美元，你卖 29.99 美元。撑得住这个差价的只有「真不掉」和「尺码好认」，样品做不到就别卖。",
+  "这笔账很薄。出厂价涨两成，每单落袋只剩 3.85 美元，整批倒亏 148.89 美元。平台费要是 8%，整批也会亏。",
+  "出厂价、关税、头程、运费都是我假设的，开模费、开店押金没算进去。",
+  "旧关税那层按 7.5% 算。要是按 25%，这批全卖光也亏，下单前先问报关行。",
+  "甲片同款最近的销量没查到，Amazon 也没查，它可能是更大的出货口。"
+ ],
+ "stops": [
+  "工厂拿不出胶的成分表或空运鉴定书：不下单。"
+ ],
+ "series": [
+  {
+   "title": "美国搜 press on nails 的热度",
+   "url": "https://trends.google.com/explore?date=today%205-y&geo=US&q=press%20on%20nails&hl=en-US",
+   "file": "搜索.txt"
+  }
+ ],
+ "hot_say": "搜穿戴甲的人，五年一路往上",
+ "duty": {
+  "hts": "3926.40.00",
+  "parts": "基础 5.3% + 旧 301 的 7.5% + 2026 年 7 月 24 日起的 12.5%，合计 25.3%。7.5% 那层适不适用，要报关行确认",
+  "url": "https://open-gov.usebase.io/rulings/N347077"
+ },
+ "no_shop": "今天先问清开店资质和押金，问清前别订货。开不了就别做这一批：3 盒装放自己网站卖，付不起广告费"
+}

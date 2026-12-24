@@ -88,10 +88,10 @@ def check(c, base="."):
         try:
             line = series(x, base, today)
             y = yoy(line["points"])
-            if (c.get("trend") or {}).get("call") == "冲过了" and "trends.google." in line["url"] and not peaked(line["points"]):
+            if (c.get("trend") or {}).get("call") == "冲过了" and "trends.google." in line["url"] and not peaked(line["points"], line["now"]):
                 e.append(f"「{x['title']}」去掉出错的时段后，近一年没有明显的高峰，trend.call 不能写「冲过了」")
             if y and y[0] <= y[1] and (c.get("trend") or {}).get("call") == "真在涨":
-                e.append(f"「{x['title']}」最近 4 周平均 {y[0]}，去年同期 {y[1]}，没比去年高，trend.call 不能写「真在涨」")
+                e.append(f"「{x['title']}」{yoy_text(line['points'])}，没比去年高，trend.call 不能写「真在涨」")
         except ValueError as v:
             e.append(str(v))
     t = c.get("trend")
@@ -254,7 +254,7 @@ def judge(c):
     sellers = {str(a.get("operator") or a["advertiser"]).strip().lower() for a in good}
     here = [s for s in c.get("demand", []) if s["source"] in SOLID and s["market"] == c["market"]]
     # 购买证据要同时满足：同一件货、目标市场、最近的。累计评分和同类的销量说明不了现在有人买它
-    bought = [s for s in here if TYPES[s["type"]] == "购买" and s["window"] != "累计" and s["scope"] == "同款" and (today - day(s["date"])).days <= RECENT]
+    bought = [s for s in here if TYPES[s["type"]] == "购买" and s["window"] != "累计" and s["scope"] == "同款" and (s.get("number") or 0) > 0 and (today - day(s["date"])).days <= RECENT]
     kinds = {TYPES[s["type"]] for s in here if TYPES[s["type"]] != "购买"} | ({"购买"} if bought else set())
     if good and (good[0]["days"] >= AD_DAYS_MIN or len(sellers) >= 2):
         kinds.add("投放")

@@ -23,7 +23,7 @@ p,ul,ol{margin:0}ul,ol{padding-left:1.2em}li+li{margin-top:8px}pre{white-space:p
 .hero{background:var(--navy);color:#f7fbff;position:relative;overflow:hidden;background-image:linear-gradient(rgba(60,90,130,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(60,90,130,.16) 1px,transparent 1px);background-size:28px 28px}
 .hero .art{position:absolute;inset:0 0 0 auto;width:52%;height:100%;-webkit-mask:linear-gradient(90deg,transparent 22%,#000 62%);mask:linear-gradient(90deg,transparent 22%,#000 62%)}
 .hero .wrap{position:relative;padding-top:30px;padding-bottom:104px}.brand{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:700;letter-spacing:.06em}.brand svg{width:34px;height:20px;flex:none}.brand b{white-space:nowrap}.brand span{color:#b9c9e2;font-weight:500;letter-spacing:.02em;border-left:1px solid #45597a;padding-left:12px}
-.hero h1{font-size:clamp(34px,6.4vw,68px);line-height:1.12;letter-spacing:-.03em;font-weight:800;margin:54px 0 16px;max-width:13em;text-wrap:balance}.hero h1 small{display:block;font-size:.36em;letter-spacing:.02em;font-weight:600;color:var(--sky);margin-bottom:10px}
+.hero h1{font-size:clamp(34px,6.4vw,68px);line-height:1.12;letter-spacing:-.03em;font-weight:800;margin:54px 0 16px;max-width:13em;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}.hero h1 small{display:block;font-size:.36em;letter-spacing:.02em;font-weight:600;color:var(--sky);margin-bottom:10px}
 .badge{display:inline-block;margin-top:44px;font-size:19px;font-weight:750;border-radius:99px;padding:6px 20px;color:var(--navy);background:#8fe3bf}.badge.wait{background:#ffc36b}.badge.no{background:#ff9c96}.hero .badge+h1{margin-top:18px}
 .lead{font-size:clamp(17px,1.9vw,20px);line-height:1.7;max-width:33em;color:#d3deef}
 .stats{display:flex;flex-wrap:wrap;gap:14px 44px;margin-top:34px}.stats div{min-width:120px}.stats b{display:block;font-size:clamp(28px,3.6vw,40px);line-height:1.1;letter-spacing:-.02em;font-weight:750;font-variant-numeric:tabular-nums}.stats span{font-size:13.5px;color:#b9c9e2}
@@ -61,7 +61,9 @@ def linkify(s):
 
 
 def read_table(raw):
-    """Google Trends 页面里的数字表：「Dec 19, 2021 → 12」或「2021年12月19日 → 12」，自己存成「2021-12-19 12」也认。"""
+    """Google Trends 的数字，几种写法都认：旧页数字表「Dec 19, 2021 → 12」「2021年12月19日 → 12」，
+    新页曲线上的「Dec 2021, 词: 19」「Dec 28, 2025 - Jan 4, 2026, 词: 58」，自己存的「2021-12-19 12」「2021-12,19」。
+    新页标着 partial data 的那一段还没过完，不算进来。"""
     raw = re.sub("[\u200b-\u200f\u202a-\u202e\u2066-\u2069]", "", raw)
     out = {}
     for m in re.finditer(r"([A-Z][a-z]{2})[a-z]* (\d{1,2}), (\d{4})[\s|,]+(<\s?1|\d+)", raw):
@@ -71,25 +73,53 @@ def read_table(raw):
         out[dt.date(int(m[1]), int(m[2]), int(m[3]))] = 0 if m[4][0] == "<" else int(m[4])
     for m in re.finditer(r"(\d{4})-(\d\d)-(\d\d)[\s|,]+(<\s?1|\d+)", raw):
         out[dt.date(int(m[1]), int(m[2]), int(m[3]))] = 0 if m[4][0] == "<" else int(m[4])
+    for m in re.finditer(r"^\W*(\d{4})-(\d\d)[\"\s|,]+(<\s?1|\d+)\W*$", raw, re.M):
+        out[dt.date(int(m[1]), int(m[2]), 1)] = 0 if m[3][0] == "<" else int(m[3])
+    new = [x for x in labels(raw) if not x[3]]
+    if len({x[1] for x in new}) > 1:
+        raise ValueError("里面混了几个词，一个词存一个文件")
+    out.update({d: v for d, _, v, _ in new})
     return sorted(out.items())
 
 
-def noisy(d, url="https://trends.google.com/"):
-    return "trends.google." in str(url) and any(a <= d <= b for a, b in NOISE)
+def labels(raw):
+    """新页曲线上每个点的文字，拆成（开始日期，词，数，是不是没过完）。"""
+    raw = re.sub("[\u200b-\u200f\u202a-\u202e\u2066-\u2069]", "", raw)
+    mon, val, out = r"([A-Z][a-z]{2})[a-z]*", r"(?:, ([^:|\n]*?))?: (<\s?1|\d+)(, Values for this point have partial)?", []
+    for m in re.finditer(mon + r" (\d{4})" + val, raw):
+        if m[1] in MONTHS:
+            out.append((dt.date(int(m[2]), MONTHS[m[1]], 1), m[3] or "", m[4], m[5]))
+    for m in re.finditer(mon + r" (\d{1,2})(?:, (\d{4}))? [-–] " + mon + r" \d{1,2}, (\d{4})" + val, raw):
+        if m[1] in MONTHS:
+            out.append((dt.date(int(m[3] or m[5]), MONTHS[m[1]], int(m[2])), m[6] or "", m[7], m[8]))
+    return [(d, w, 0 if v[0] == "<" else int(v), bool(p)) for d, w, v, p in out]
+
+
+def monthly(pts):
+    """是不是每月一个数。新版 Google Trends 看五年只给到月，看 12 个月才给到周。"""
+    g = sorted((b[0] - a[0]).days for a, b in zip(pts, pts[1:]))
+    return bool(g) and g[len(g) // 2] >= 28
+
+
+def noisy(d, url="https://trends.google.com/", month=False):
+    last = d + dt.timedelta(days=27 if month else 0)
+    return "trends.google." in str(url) and any(a <= last and d <= b for a, b in NOISE)
 
 
 def noise_text(pts):
     hit = [(a, b) for a, b in NOISE if any(a <= d <= b for d, _ in pts)]
+    if monthly(pts):
+        return "；".join(f"{a.year} 年 {a.month} 月到 {b.month} 月没画：那几个月连门合页的搜索都翻倍，是数据本身出错" for a, b in hit)
     return "；".join(f"{a.year} 年 {a.month} 月 {a.day} 日到 {b.month} 月 {b.day} 日没画：那段连门合页的搜索都翻倍，是数据本身出错" for a, b in hit)
 
 
-def peaked(pts):
-    """近一年最高的一周，是不是比最近 4 周平均高出一半以上。不到，就谈不上「冲过了」。"""
+def peaked(pts, now=None):
+    """近一年最高的一周，是不是比最近 4 周平均高出一半以上；每月一个数的，拿最高的月比最近一个整月；这个月没过完就已经回到高处（now），也不算冲过。不到，就谈不上「冲过了」。"""
     v = [(d, x) for d, x in pts if x is not None]
     if len(v) < 8:
         return False
-    late = [x for _, x in v[-4:]]
-    return max(x for d, x in v if (v[-1][0] - d).days <= 364) >= 1.5 * max(1, sum(late) / 4)
+    late = [max(v[-1][1], now or 0)] if monthly(v) else [x for _, x in v[-4:]]
+    return max(x for d, x in v if (v[-1][0] - d).days <= 364) >= 1.5 * max(1, sum(late) / len(late))
 
 
 def series(s, base=".", today=None):
@@ -103,10 +133,12 @@ def series(s, base=".", today=None):
             raise ValueError(f"曲线缺 {k}")
     if not str(s.get("url", "")).startswith("http"):
         raise ValueError(f"曲线「{s['title']}」要有能点开的 url")
+    todo = []
     try:
         if s.get("file"):
             with open(os.path.join(base, s["file"]), encoding="utf-8") as f:
-                pts = read_table(f.read())
+                raw = f.read()
+            pts, todo = read_table(raw), [x for x in labels(raw) if x[3]]
         elif s.get("values"):
             d0 = dt.date.fromisoformat(s["from"])
             pts = [(d0 + dt.timedelta(days=i * int(s.get("step", 1))), v) for i, v in enumerate(s["values"])]
@@ -121,19 +153,32 @@ def series(s, base=".", today=None):
     if today and pts and pts[-1][0] > today:
         raise ValueError(f"曲线「{s['title']}」有晚于今天的日期")
     note = str(s.get("note") or "")
-    if any(noisy(d, s["url"]) for d, _ in pts) and not s.get("approx"):
+    by_month = monthly(pts)
+    if todo:
+        d, _, v, _ = todo[-1]
+        note = "；".join(t for t in (note, f"{d.month} 月还没过完，目前 {v}，没算进去" if by_month else f"{d.month} 月 {d.day} 日起这一周还没过完，目前 {v}，没算进去") if t)
+    if any(noisy(d, s["url"], by_month) for d, _ in pts) and not s.get("approx"):
         note = "；".join(t for t in (note, noise_text(pts)) if t)
-        pts = [(d, None if noisy(d, s["url"]) else v) for d, v in pts]
+        pts = [(d, None if noisy(d, s["url"], by_month) else v) for d, v in pts]
     if sum(v is not None for _, v in pts) < 5:
         raise ValueError(f"曲线「{s['title']}」不到 5 个数，画不成趋势，直接写成文字")
-    return dict(title=s["title"], unit=s["unit"], url=s["url"], approx=bool(s.get("approx")), note=note, points=pts)
+    return dict(title=s["title"], unit=s["unit"], url=s["url"], approx=bool(s.get("approx")), note=note, points=pts, now=todo[-1][2] if todo and by_month else None)
+
+
+def back(d, n):
+    """往前 n 个月的 1 号；n 是负数就往后。"""
+    k = d.year * 12 + d.month - 1 - n
+    return dt.date(k // 12, k % 12 + 1, 1)
 
 
 def yoy(pts):
-    """最近 4 周平均和去年同期 4 周平均，不满一年返回 None。季节货看这个，不看环比。"""
+    """最近 4 周平均和去年同期 4 周平均；每月一个数的，比最近一个整月和去年同月。不满一年返回 None。季节货看这个，不看环比。"""
     v = [(d, x) for d, x in pts if x is not None]
     if not v:
         return None
+    if monthly(v):
+        was = dict(v).get(back(v[-1][0], 12))
+        return None if was is None else (v[-1][1], was)
     end, m = v[-1][0], dt.timedelta(days=28)
     old = end - dt.timedelta(days=364)
     now, was = [x for d, x in v if d > end - m], [x for d, x in v if old - m < d <= old]
@@ -142,6 +187,8 @@ def yoy(pts):
 
 def yoy_text(pts):
     y = yoy(pts)
+    if y and monthly(pts):
+        return f"{[d for d, x in pts if x is not None][-1].month} 月整月 {y[0]}，去年同月 {y[1]}"
     return f"最近 4 周平均 {y[0]}，去年同期 {y[1]}" if y else ""
 
 
@@ -151,6 +198,9 @@ def after_text(pts):
     y = yoy(pts)
     if not y:
         return ""
+    if monthly(v):
+        nxt = [(back(v[-1][0], k), dict(v).get(back(v[-1][0], k))) for k in (11, 10)]
+        return "" if any(x is None for _, x in nxt) else f"去年接下来 {nxt[0][0].month} 月 {nxt[0][1]}，{nxt[1][0].month} 月 {nxt[1][1]}"
     old = v[-1][0] - dt.timedelta(days=364)
     late = [x for d, x in v if old + dt.timedelta(days=28) < d <= old + dt.timedelta(days=56)]
     if len(late) < 3:
@@ -196,7 +246,7 @@ def line(s, W=300):
         o.append(f'<circle cx="{x(d):.1f}" cy="{y(v):.1f}" r="5" fill="{COLORS[0]}" stroke="#fff" stroke-width="2.5"/><text class="k" {at}>{short(v)}</text>')
     f = "%Y-%m" if b - a > 400 else "%m-%d"
     o.append(f'<text x="{L}" y="{H - 6}">{pts[0][0].strftime(f)}</text><text x="{W - R}" y="{H - 6}" text-anchor="end">{pts[-1][0].strftime(f)}</text>')
-    if L + 60 < x(peak[0]) < W - R - 60:
+    if L + 75 < x(peak[0]) < W - R - 75:
         o.append(f'<text x="{x(peak[0]):.1f}" y="{H - 6}" text-anchor="middle">{peak[0].strftime(f)}</text>')
     w = max(3.0, (W - L - R) / len(pts))
     o += [f'<rect x="{x(d) - w / 2:.1f}" y="{T}" width="{w:.1f}" height="{H - T - B}" fill="transparent"><title>{d}：{short(v)}{esc(s["unit"])}</title></rect>' for d, v in real]
@@ -206,7 +256,7 @@ def line(s, W=300):
 
 def figure(s, W=300):
     """W 是图的画布宽，接近它在页面上的真实宽度，字才不会忽大忽小。"""
-    word = lambda d, v: short(v) if v is not None else "数据出错，不用" if noisy(d, s["url"]) else "没采到"
+    word = lambda d, v: short(v) if v is not None else "数据出错，不用" if noisy(d, s["url"], monthly(s["points"])) else "没采到"
     nums = "".join(f"<div>{d}　{word(d, v)}</div>" for d, v in s["points"])
     how = "，看图估读，只看走势" if s["approx"] else ""
     say = "；".join(x for x in (yoy_text(s["points"]), s["note"]) if x)
@@ -221,32 +271,34 @@ def versus(s, W=300, phone=0):
     end = v[-1][0]
     mine = [((d - end).days, x) for d, x in v if (end - d).days <= 280]
     last = [((d - end).days + 364, x) for d, x in v if -280 <= (d - end).days + 364 <= 84]
-    if s["approx"] or len(mine) < 20 or len(last) < 26 or not yoy(s["points"]):
+    m = monthly(s["points"])
+    if s["approx"] or len(mine) < (4 if m else 20) or len(last) < (8 if m else 26) or not yoy(s["points"]):
         return ""
     say = "；".join(t for t in (yoy_text(s["points"]), after_text(s["points"])) if t)
-    pics = overlay(mine, last, end, W, say, "wide" if phone else "") + (overlay(mine, last, end, phone, say, "slim") if phone else "")
+    gap = 45 if m else 14
+    pics = overlay(mine, last, end, W, say, "wide" if phone else "", gap) + (overlay(mine, last, end, phone, say, "slim", gap) if phone else "")
     key = f'<p class="vs"><span><i style="background:{COLORS[0]}"></i>今年</span><span><i style="background:#8492ab"></i>去年</span></p>'
     return f'<figure class="fig vsfig"><figcaption>今年对去年（{esc(s["title"].split("，")[0])}）</figcaption>{key}{pics}<p class="src">{esc(say)}</p></figure>'
 
 
-def overlay(mine, last, end, W, say, cls=""):
+def overlay(mine, last, end, W, say, cls="", gap=14):
     H, L, R, T, B = 190, 38, 14, 30, 22
     top = nice(max(x for _, x in mine + last))
     x = lambda n: L + (n + 280) / 364 * (W - L - R)
     y = lambda n: H - B - n / top * (H - T - B)
 
     def path(q, css):
-        runs = [[q[0]]]  # 中间缺了两周以上就断开，不拿直线糊过去
+        runs = [[q[0]]]  # 中间缺了一段就断开，不拿直线糊过去
         for a, b in zip(q, q[1:]):
-            runs.append([b]) if b[0] - a[0] > 14 else runs[-1].append(b)
-        return "".join(f'<polyline points="{" ".join(f"{x(a):.1f},{y(b):.1f}" for a, b in r)}" fill="none" {css} stroke-linejoin="round" stroke-linecap="round"/>' for r in runs)
+            runs.append([b]) if b[0] - a[0] > gap else runs[-1].append(b)
+        return "".join(f'<polyline points="{" ".join(f"{x(a):.1f},{y(b):.1f}" for a, b in (r if len(r) > 1 else r * 2))}" fill="none" {css} stroke-linejoin="round" stroke-linecap="round"/>' for r in runs)
 
     o = [f'<line x1="{L}" x2="{W - R}" y1="{y(t):.1f}" y2="{y(t):.1f}" stroke="#e2e8f2"/><text x="{L - 6}" y="{y(t) + 4:.1f}" text-anchor="end">{short(t)}</text>' for t in (0, top / 2, top)]
     o.append(f'<rect x="{x(0):.1f}" y="{T}" width="{x(84) - x(0):.1f}" height="{H - T - B}" fill="#fdf0dc" opacity=".7"/><line x1="{x(0):.1f}" x2="{x(0):.1f}" y1="{T}" y2="{H - B}" stroke="#99570a" stroke-dasharray="3 3"/>')
     o.append(path(last, 'stroke="#8492ab" stroke-width="1.8"') + path(mine, f'stroke="{COLORS[0]}" stroke-width="2.6"'))
     o.append(f'<circle cx="{x(0):.1f}" cy="{y(mine[-1][1]):.1f}" r="5" fill="{COLORS[0]}" stroke="#fff" stroke-width="2.5"/>')
-    o += [f'<text x="{x(n):.1f}" y="{H - 6}" text-anchor="{a}">{(end + dt.timedelta(days=n)).month} 月</text>' for n, a in ((-280, "start"), (-140, "middle"), (0, "middle"), (84, "end"))]
-    o.append(f'<text x="{x(0) + 6:.1f}" y="{T - 8}">去年之后</text>')
+    o += [f'<text x="{x(n):.1f}" y="{H - 6}" text-anchor="{a}">{f"{(end + dt.timedelta(days=n)).year % 100} 年 " if n == -280 else ""}{(end + dt.timedelta(days=n)).month} 月</text>' for n, a in ((-280, "start"), (-140, "middle"), (0, "middle"), (84, "end"))]
+    o.append(f'<text x="{x(0) + 6:.1f}" y="{T - 8}">去年这时往后</text>')
     return f'<svg{f" class={cls}" if cls else ""} viewBox="0 0 {W} {H}" role="img" aria-label="{esc(say)}">{"".join(o)}</svg>'
 
 
@@ -296,7 +348,7 @@ def doors(term="", landing="", market="US", extra=()):
         q = quote(term)
         o += [("TikTok 视频", "https://www.tiktok.com/tag/" + re.sub(r"[^a-z0-9]", "", term.lower())),
               ("Meta 广告", f"https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country={c or 'ALL'}&media_type=all&search_type=keyword_exact_phrase&q=%22{q}%22"),
-              ("搜索热度", f"https://trends.google.com/trends/explore?date=today%205-y{'&geo=' + c if c else ''}&q={q}")]
+              ("搜索热度", f"https://trends.google.com/explore?date=today%205-y{'&geo=' + c if c else ''}&q={q}")]
     return list({u: (t, u) for t, u in o}.values())
 
 

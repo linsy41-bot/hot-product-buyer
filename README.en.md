@@ -2,9 +2,13 @@
 
 ![Hot Product Buyer. See what sells. Check if you can afford to run it.](assets/cover.en.svg)
 
-**Someone has run ads for a car seat gap filler for 903 days. Why does the verdict still say "watch"?** [Open the card](https://linsy41-bot.github.io/hot-product-buyer/examples/real_seat-gap-filler/card.html)
+**Ask "can I sell press-on nails?" and you get a launch room: the most you can lose, the day to stop, and what to film.** Change the price and the verdict changes with it. [Try it](https://linsy41-bot.github.io/hot-product-buyer/examples/real_press-on-nails_2026-12-23/room.html)
 
-**Hot Product Buyer** is an agent skill for people who pick products and run their own ads. It reads public pages only and tells you what is selling, who keeps paying to advertise it and whether you can afford to run it. Works in Codex and Claude Code. Reports are written in Chinese.
+<a href="https://linsy41-bot.github.io/hot-product-buyer/examples/real_press-on-nails_2026-12-23/room.html"><picture><source srcset="assets/room-phone.gif" media="(max-width: 640px)"><img src="assets/room.gif" alt="The money desk of a launch room. Dragging the price from 29.99 to 18 dollars turns 5.45 dollars of profit per order into a 2.82 dollar loss, and the verdict from green to red"></picture></a>
+
+> Factory price, duty, freight and postage in the sample are assumptions, and no real money has tested it yet. Put in your own quotes before you trust the verdict
+
+**Hot Product Buyer** is an agent skill for people who pick products and run their own ads. It reads public pages only and tells you what is selling, who keeps paying to advertise it and whether you can afford to sell it. Works in Codex and Claude Code. Reports are written in Chinese.
 
 ## Install with one sentence
 
@@ -20,7 +24,7 @@ Open https://github.com/linsy41-bot/hot-product-buyer
 and install this skill for me
 ```
 
-Allow network access and writing to the skills folder when it asks. Then open a new session and say `出一份本周爆品周报` for this week's report.
+Allow network access and writing to the skills folder when it asks. Then open a new session and ask `用爆款买手，穿戴甲能不能做？` with your own product in place of 穿戴甲 (press-on nails).
 
 <details>
 <summary>Steps for the agent, or for a manual install</summary>
@@ -49,7 +53,7 @@ Allow network access and writing to the skills folder when it asks. Then open a 
 
 ## How it answers
 
-Real questions, asked on 2026-12-23. Answers are trimmed, numbers are unchanged. The pictures are in Chinese because the skill replies in Chinese
+Real questions, asked on 2026-12-23 with V0.8. Answers are trimmed, numbers are unchanged. Asking "can I run ads for this?" now opens a launch room instead. The pictures are in Chinese because the skill replies in Chinese
 
 <p align="center">
   <a href="assets/chat-3.png"><img src="assets/chat-3.png" width="400" alt="Can I run ads for a foot massager at 59.99 dollars? Not now, look again after the holidays. Search fell from 91 to 36 two weeks after last Christmas, Walmart sells a similar one at the same price, and break-even ad cost is 23.79 dollars per order"></a>
@@ -77,6 +81,7 @@ Real questions, asked on 2026-12-23. Answers are trimmed, numbers are unchanged.
 
 [![Real screenshots of a weekly report, a product card and a 7-day Top 10](assets/preview.png)](https://linsy41-bot.github.io/hot-product-buyer/examples/real_weekly_2026-12-23/report.html)
 
+- [**Launch room, press-on nails, 2026-12-23**](https://linsy41-bot.github.io/hot-product-buyer/examples/real_press-on-nails_2026-12-23/room.html): spend $1,657 to find out, do not expect this batch to pay. Skip the $80 kit for now
 - [**Weekly report, 2026-12-23**](https://linsy41-bot.github.io/hot-product-buyer/examples/real_weekly_2026-12-23/report.html)
 - [**Monthly report, Nov 19 to Dec 18**](https://linsy41-bot.github.io/hot-product-buyer/examples/real_monthly_2026-12-18/report.html): gift products fell before Christmas. Five products opened up to show how sellers advertise
 - [**Product card, car seat gap filler**](https://linsy41-bot.github.io/hot-product-buyer/examples/real_seat-gap-filler/card.html): one seller has run ads for 903 days, but patents are in the way and search is no higher than last year, so the verdict is watch
@@ -89,9 +94,10 @@ Real questions, asked on 2026-12-23. Answers are trimmed, numbers are unchanged.
 
 | Say this | You get |
 |---|---|
+| `Can I sell press-on nails? How would you do it?` | **Launch room**: the most you can lose, when to stop, when the goods land. Change a price and it recalculates. Comes with a supplier RFQ, creator message, shot lists and a calendar (in Chinese, with English copy) |
 | `出一份本周爆品周报` | **Weekly report** with Top 10, picks, category moves and this year against last |
 | `出一份这个月的爆品月报` | **Monthly report** on what still sells, what faded and how sellers advertise |
-| `seat gap filler 能不能投？` | **Product card** with test, watch or skip, plus evidence and break-even |
+| `seat gap filler 为什么火？` | **Product card** with test, watch or skip, plus evidence and break-even |
 | `拆一下这条广告，给我 3 条脚本` | **Ad scripts** based on rival ads, with a 3-day test plan |
 
 
@@ -101,9 +107,12 @@ Real questions, asked on 2026-12-23. Answers are trimmed, numbers are unchanged.
 
 <p align="center"><img src="assets/flow.en.svg" width="560" alt="A real case. Is a seat gap filler worth ad money? Ads, purchases, search and risk are checked, scripts review them, and the verdict is watch"></p>
 
+**This is how one product card is made.** A launch room adds the money, the calendar and the files on top:
+
 - **Money before buzz**　Months of continuous ad spend say more than one viral video
 - **No buyers, no "test" verdict**　It needs sales of this exact product within 30 days. Total ratings and similar products do not count
 - **Scripts fill the numbers**　If the model edits or invents a unit count, the report will not render
+- **Unquoted costs are marked as assumed**　Until you have real quotes, the verdict stops at a small test
 - **Trends compare with last year**　A holiday spike does not count as growth
 - **One seller counts once**　Several pages run by the same seller are merged
 
@@ -121,12 +130,14 @@ Real questions, asked on 2026-12-23. Answers are trimmed, numbers are unchanged.
 
 | Question | What the answer covers |
 |---|---|
+| **Can I sell this** | Which offer works, the most you can lose, the day to stop, 3 shot lists, a supplier RFQ and a creator message. Launch room |
+| **Which ad do I stop** | Paste your ad numbers. Stop, keep, hold or add money, ad by ad. After 10 orders it uses your own cost per order |
 | **What is hot now** | Units, average and list price, can you follow it. Top 10 bars with links to videos and ads |
 | **How was this month** | How much heat the top 50 have left, plus hooks, prices and days running for 5 products. Squares, bars and lines |
 | **Which category has room** | Risers in 21 categories, where revenue concentrates. Bars and a donut |
 | **Is this niche still alive** | Products on the charts, 7 and 30 day moves, search demand. Text with links |
 | **Growing or seasonal** | Five years of search, this year against last, daily units. One call plus line charts |
-| **Is it worth ad money** | Advertisers, days running, buyers, patents, recalls, break-even and stop-loss. Product card |
+| **Why is it hot** | Advertisers, days running, buyers, patents, recalls, break-even and stop-loss. Product card |
 | **How do rivals sell it** | Hook, angle, proof, landing page. Plus 3 scripts |
 | **What changed since** | The same signals, checked again. Changes only |
 
@@ -145,15 +156,18 @@ Real questions, asked on 2026-12-23. Answers are trimmed, numbers are unchanged.
 | AdMapix public charts | US TikTok Shop Top 50 for one day and 7 days, daily units<br>Not shown: actual sales, units are estimates |
 | TokConnect public downloads | 21 US categories, 30-day charts for Mexico, Brazil and Southeast Asia<br>Not shown: daily change, units are estimates |
 | Deviantly public downloads | US 30-day Top 20, used as a fallback<br>Not shown: the latest week |
-| Google Trends | Five years of search interest<br>Not shown: sales |
+| Google Trends | Five years of search interest, one value per month<br>Not shown: sales |
 | TikTok hashtag pages | How others film the product<br>Not shown: which video sold it |
+| Duty, postage, cost per order | US customs rulings, USPS price list, Triple Whale industry medians<br>Not shown: your real quotes, you have to ask for those |
 | Patent, court and recall sites | Google Patents, courts, ITC, CPSC. Patent numbers, lawsuits, recalls<br>Not shown: whether your version infringes |
 
 > Data belongs to each source. Cite the source and follow its terms
 >
-> Figures in the samples and pictures come from AdMapix (to 2026-12-21) and TokConnect (to 2026-12-18). Raw charts are not included in this repository
+> Figures in the samples and pictures come from AdMapix (to 2026-12-21) and TokConnect (to 2026-12-18). Raw charts are not included in this repository. The launch room lists a source for its facts at the end of the page
 >
 > Meta does not allow automated data collection without permission, logged in or not. This skill ships no collection code. It opens the ad library in a browser for the one product you ask about and reads the first screen. The terms do not say whether an AI agent opening a page counts as automated, so if that matters to you, open the page yourself and paste the text
+>
+> Google does not allow automated access to pages it closes to crawlers, and the Trends query page is one of them. By default this skill has the AI open that page in a browser, only for the terms you ask about. If that matters to you, say "I will check it myself". It gives you the link, you download the table and hand it over. You can also skip search interest
 >
 > AdMapix forbids scraping, so its pages are only read in a browser or pasted by you
 >
@@ -196,10 +210,11 @@ Real questions, asked on 2026-12-23. Answers are trimmed, numbers are unchanged.
 
 | Part | Tested so far, and what is missing |
 |---|---|
+| Launch room | V1.0 ran on 3 products (hair curler, seamless bra, straw covers) in both Codex CLI and Claude Code. For the bra and the straw covers, both said not to buy Meta ads at the asked price. They can disagree on whether a whole batch makes money, because the costs are assumed<br>Missing: real quotes, real ad spend, a real ad account export, Codex desktop |
 | Weekly report | V0.7 ran from scratch in Codex CLI with pasted charts<br>Missing: Codex desktop opened the charts and ad library by itself with V0.4, not retested since |
 | Monthly report | V0.8 made the first issue in Claude Code desktop, then answered the same question in a new session<br>Missing: not run in Codex. The public chart covers 30 days, so no quarterly comparison |
 | Product card | V0.7 ran from scratch in Codex CLI for a foot massager. The ad library would not open, and the card says so<br>Missing: a full run with a browser, last done with V0.5 |
-| Scripts | [81 unit tests](scripts/) pass<br>They check numbers and rules, not judgement |
+| Scripts | [156 unit tests](scripts/) pass<br>They check numbers and rules, not judgement |
 
 - No access to real sales, ad spend or profit
 - No legal opinion on infringement
