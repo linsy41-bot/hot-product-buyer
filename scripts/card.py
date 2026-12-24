@@ -11,6 +11,7 @@ import json
 import os
 import re
 import sys
+import urllib.parse
 
 from view import after_text, door_html, door_text, doors, esc, figure, hero, linkify, noisy, peaked, series, shell, versus, yoy, yoy_text
 
@@ -21,6 +22,8 @@ SOURCES = SOLID + ("搜到的",)
 AD_STATUS = ("查到", "没有相关广告", "没查成")
 PASTE = "广告库这页我打不开，麻烦你贴一下，大约 1 分钟：用无痕窗口打开 {} ，全选复制整页文字，连同今天日期发我。"
 SCOPE = ("同款", "同类")
+PART = "配件"  # 胶、充电器、滤芯：有人买配件，说明不了有人买主货
+MONEY = {"price": "售价", "cost": "货成本", "shipping": "每单运费", "fee_rate": "平台和支付费率", "refund_rate": "退款率"}
 TREND = ("真在涨", "季节货", "冲过了", "平稳", "说不准")
 WINDOWS = ("近 1 天", "近 7 天", "近 30 天", "此刻榜位", "累计")
 RECENT = 30  # 购买证据超过 30 天就算旧的
@@ -143,8 +146,8 @@ def check(c, base="."):
             if s.get("type") in ("sales", "rank"):
                 if s.get("window") not in WINDOWS:
                     e.append(f"demand[{i}].window 只能是 {WINDOWS}：这个数是哪一段的。累计销量、累计评分都写「累计」")
-                if s.get("scope") not in SCOPE:
-                    e.append(f"demand[{i}].scope 要写「同款」或「同类」：和这张卡的品是不是同一件货")
+                if s.get("scope") not in SCOPE + (PART,):
+                    e.append(f"demand[{i}].scope 要写「同款」「同类」或「配件」：和这张卡的品是不是同一件货")
             for k in ("metric", "object", "value", "market"):
                 if not s.get(k):
                     e.append(f"demand[{i}].{k} 必填")
@@ -183,6 +186,11 @@ def check(c, base="."):
                     e.append(f"money.{k} 写小数，例如 0.05")
             if num(m.get("price")) and m["price"] == 0:
                 e.append("money.price 不能为 0")
+            guess, others = m.get("assumed", []), m.get("prices", [])
+            if not isinstance(guess, list) or any(k not in MONEY for k in guess):
+                e.append(f"money.assumed 写哪几个数是你假设的，只能从这里挑：{tuple(MONEY)}")
+            if not isinstance(others, list) or len(others) > 4 or any(not num(x) or x <= 0 for x in others):
+                e.append("money.prices 写想比的其他售价，最多 4 个数")
     blob = json.dumps(c, ensure_ascii=False)
     e += [f"不要写「{w}」" for w in HYPE if w in blob]
     return e
@@ -209,13 +217,14 @@ def habits(c, base="."):
 def economics(c):
     """保本线按不赚不亏算；用户说了每单想留多少利润，止损线就按留完利润之后的数算。"""
     m = c.get("money") or {}
-    names = {"price": "售价", "cost": "货成本", "shipping": "每单运费", "fee_rate": "平台和支付费率", "refund_rate": "退款率"}
-    miss = [n for k, n in names.items() if m.get(k) is None]
+    miss = [n for k, n in MONEY.items() if m.get(k) is None]
     if miss:
         return {"missing": miss}
-    left = m["price"] * (1 - m["fee_rate"] - m["refund_rate"]) - m["cost"] - m["shipping"]
+    after = lambda price: price * (1 - m["fee_rate"] - m["refund_rate"]) - m["cost"] - m["shipping"]
+    left = after(m["price"])
     keep, most = m.get("target_profit"), m.get("max_loss")
-    r = {"left": left, "cur": m.get("currency", "USD"), "keep": keep, "most": most, "aim": left - (keep or 0)}
+    r = {"left": left, "cur": m.get("currency", "USD"), "keep": keep, "most": most, "aim": left - (keep or 0),
+         "guess": [MONEY[k] for k in MONEY if k in (m.get("assumed") or [])], "others": [(x, after(x)) for x in sorted(m.get("prices") or []) if x != m["price"]]}
     if left > 0:
         r.update(cpa=left, roas=m["price"] / left)
     if left > 0 and r["aim"] > 0:
@@ -275,6 +284,8 @@ def judge(c):
             why.append("有硬风险没过关")
         if "missing" in eco:
             why.append("保本线缺：" + "、".join(eco["missing"]))
+        elif {"售价", "货成本", "每单运费"} & set(eco["guess"]):
+            why.append("保本线用的" + "、".join(eco["guess"]) + "是假设的，不是报价")
         elif eco["left"] > 0 >= eco["aim"]:
             why.append(f"广告前每单只剩 {eco['left']:.2f}，留不出你要的 {eco['keep']:g}")
         elif eco.get("tests") == 0:
@@ -329,7 +340,7 @@ def heat(c, j, base):
 def span(s):
     """写在数字后面：这个数是哪一段的、是不是同一件货。"""
     w = s.get("window") or ""
-    t = [x for x in (w if w not in s["metric"] else "", "同类货" if s.get("scope") == "同类" else "") if x]
+    t = [x for x in (w if w not in s["metric"] else "", {"同类": "同类货", PART: "配件，不算有人买主货"}.get(s.get("scope"), "")) if x]
     return "，" + "，".join(t) if t else ""
 
 
@@ -339,22 +350,37 @@ def entries(c, j):
     return doors(c["term"], land, c["market"], c.get("links") or [])
 
 
+def searched(s):
+    """这条搜索曲线查的是哪个词，从 Google Trends 网址里读。"""
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(s["url"]).query).get("q", [""])[0] if "trends.google." in s["url"] else ""
+    return q.strip().strip('"')
+
+
+def lead(c, cs):
+    """首屏的搜索涨跌用哪条：先用查 term 的那条。只有别的词，就用别的词，标签上会写明是哪个词。"""
+    ok = [x for x in cs if "trends.google." in x["url"] and (yoy(x["points"]) or (0, 0))[1]]
+    return next((x for x in ok if searched(x).lower() == c["term"].lower()), ok[0] if ok else None)
+
+
 def money_lines(j):
     """第一条是线，后面是说明。"""
     k = j["eco"]
     if "missing" in k:
         return ["算不了，缺：" + "、".join(k["missing"])]
     cur, o = k["cur"], []
+    note = ["、".join(k["guess"]) + "是假设的数，拿到真报价再信这条线"] if k["guess"] else []
+    if k["others"]:
+        note.append("换个售价，广告前每单剩：" + "，".join(f"卖 {p:g} 剩 {v:.2f}" if v > 0 else f"卖 {p:g} 先亏 {-v:.2f}" for p, v in k["others"]) + f" {cur}")
     if k["left"] <= 0:
-        return [f"每单广告前先亏 {-k['left']:.2f} {cur}"]
-    top = f"保本 CPA {k['cpa']:.2f} {cur}，保本 ROAS {k['roas']:.2f}。"
+        return [f"每单广告前先亏 {-k['left']:.2f} {cur}"] + note
+    top = ("按假设的数算，" if k["guess"] else "") + f"保本 CPA {k['cpa']:.2f} {cur}，保本 ROAS {k['roas']:.2f}。"
     if k["aim"] <= 0:
-        return [top + f"留不出你要的每单 {k['keep']:g} {cur} 利润，先谈成本或提价"]
+        return [top + f"留不出你要的每单 {k['keep']:g} {cur} 利润，先谈成本或提价"] + note
     if k["keep"]:
         top += f"想每单留 {k['keep']:g} {cur}，出一单的广告费要压到 {k['aim']:.2f} {cur} 以内。"
     top += f"每条素材花到 {k['stop']:.0f} {cur} 还没出单就停"
     top += f"，测 {k['tests']} 条最多花 {k['budget']:.0f} {cur}" if k["tests"] else f"。你最多能亏 {k['most']:g} {cur}，1 条都测不完，先别开"
-    o.append(top)
+    o += [top] + note
     if k["most"] is not None and 0 < k["tests"] < 3:
         o.append(f"按你最多能亏 {k['most']:g} {cur} 算，先测 {k['tests']} 条")
     ask = [t for v, t in ((k["keep"], "每单想留多少利润"), (k["most"], "这次最多亏多少")) if v is None]
@@ -418,11 +444,12 @@ def page(c, j, base="."):
     lib = f' <a href="{h(c["ads"]["url"])}">打开广告库</a>' if str(c["ads"].get("url", "")).startswith("http") else ""
     cs = [series(x, base) for x in c.get("series") or []]
     stats = [(f"{j['good'][0]['days']} 天", "投得最久的一条广告"), (f"{j['sellers']} 家", "正在花钱投")] if j["good"] else []
-    y = next((yoy(x["points"]) for x in cs if yoy(x["points"])), None)
-    if y and y[1]:
-        stats.append((f"{(y[0] / y[1] - 1) * 100:+.0f}%", "搜索，和去年同期比"))
+    x = lead(c, cs)
+    if x:
+        y = yoy(x["points"])
+        stats.append((f"{(y[0] / y[1] - 1) * 100:+.0f}%", f"{searched(x) or x['title']} 的搜索，和去年同期比"))
     if j["eco"].get("cpa") and j["eco"].get("left", 0) > 0:
-        stats.append((f"{j['eco']['cpa']:.2f} {j['eco']['cur']}", "保本 CPA"))
+        stats.append((f"{j['eco']['cpa']:.2f} {j['eco']['cur']}", "保本 CPA" + ("，按假设的数" if j["eco"]["guess"] else "")))
     head = hero("爆款卡", f'{c["market"]}，{c["checked_on"]}，{c["kind"]}', c["product"], c["headline"], stats, [[v for _, v in x["points"]] for x in cs], badge=(j["verdict"], cls))
     b = []
     if c.get("blockers"):

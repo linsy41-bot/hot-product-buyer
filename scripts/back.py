@@ -196,7 +196,11 @@ def main():
             return 2
         print(f"**{say}**｜{why}" if say else why)
         return 0 if say else 2
-    want = int(a.pop(a.index("--offer") + 1)) if "--offer" in a else None
+    want = a.pop(a.index("--offer") + 1) if "--offer" in a[:-1] else None
+    if want is not None and not want.isdigit():
+        print(f"--offer 后面写数字，从 0 数，现在是「{want}」", file=sys.stderr)
+        return 2
+    want = int(want) if want is not None else None
     a = [x for x in a if x != "--offer"]
     if len(a) < 2:
         print(__doc__)

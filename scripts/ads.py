@@ -176,6 +176,8 @@ def main():
               f"{cell('、'.join(names[:3]))}{'…' if len(names) > 3 else ''} | {cell(rows[0]['copy'][:60])} | [打开](https://www.facebook.com/ads/library/?id={rows[0]['id']}) |")
     for v in alike([g[0] for g in groups]):
         print("可能是同一家，请核对：" + " / ".join(v))
+    if len(groups) > 2:
+        print("店名和文案都不同的，也可能是一个人开的几家店。报家数前把落地页各开一次，看首图、价格、页面文案是不是一样；一样的在 card.json 里填同一个 operator，只算一家。")
     if o.json:
         name_of = {a["id"]: g[0] for g in groups for a in g[2]}
         items = [dict(advertiser=a["who"][0], operator=name_of.get(a["id"], a["who"][-1]), started_on=a["start"].isoformat(),
@@ -183,7 +185,7 @@ def main():
                       multi_version=a["multi"], low_impression=a["low"], landing=a.get("landing", ""), angle="") for a in sorted(ads, key=lambda a: a["start"])]
         with open(o.json, "w", encoding="utf-8") as f:
             json.dump(items, f, ensure_ascii=False, indent=2)
-        print(f"\n{len(items)} 条已写入 {o.json}，可直接放进 card.json 的 ads.items，再补 angle 和 landing（落地页网址）。")
+        print(f"\n{len(items)} 条已写入 {o.json}，可放进 card.json 的 ads.items，再补 angle 和 landing（落地页网址）。" + ("但它们全是低展示，不能当成有人在花钱投。" if items and not live else ""))
     return 0
 
 

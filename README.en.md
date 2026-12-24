@@ -95,6 +95,7 @@ Real questions, asked on 2026-12-23 with V0.8. Answers are trimmed, numbers are 
 | Say this | You get |
 |---|---|
 | `Can I sell press-on nails? How would you do it?` | **Launch room**: the most you can lose, when to stop, when the goods land. Change a price and it recalculates. Comes with a supplier RFQ, creator message, shot lists and a calendar (in Chinese, with English copy) |
+| `Which countries want heating pad belts? How are the ads doing?` | **Market brief**: which country first, what buyers complain about, rival prices, what to film. One markdown file you can forward (in Chinese) |
 | `出一份本周爆品周报` | **Weekly report** with Top 10, picks, category moves and this year against last |
 | `出一份这个月的爆品月报` | **Monthly report** on what still sells, what faded and how sellers advertise |
 | `seat gap filler 为什么火？` | **Product card** with test, watch or skip, plus evidence and break-even |
@@ -131,6 +132,8 @@ Real questions, asked on 2026-12-23 with V0.8. Answers are trimmed, numbers are 
 | Question | What the answer covers |
 |---|---|
 | **Can I sell this** | Which offer works, the most you can lose, the day to stop, 3 shot lists, a supplier RFQ and a creator message. Launch room |
+| **Where is it hot** | Rising or fading in each market, price range, common complaints, 3 scripts, the number that tells you to stop. Market brief |
+| **What sells for a holiday** | Which weeks peaked in past years, the last day to order, named products and their risks. Research note |
 | **Which ad do I stop** | Paste your ad numbers. Stop, keep, hold or add money, ad by ad. After 10 orders it uses your own cost per order |
 | **What is hot now** | Units, average and list price, can you follow it. Top 10 bars with links to videos and ads |
 | **How was this month** | How much heat the top 50 have left, plus hooks, prices and days running for 5 products. Squares, bars and lines |
@@ -154,10 +157,12 @@ Real questions, asked on 2026-12-23 with V0.8. Answers are trimmed, numbers are 
 | Meta Ad Library | Advertisers, start dates, copy, videos, landing pages<br>Not shown: spend, sales, profit |
 | Google Ads Transparency Center | How many ads a site runs on Google<br>Not shown: which ad is for this product |
 | AdMapix public charts | US TikTok Shop Top 50 for one day and 7 days, daily units<br>Not shown: actual sales, units are estimates |
-| TokConnect public downloads | 21 US categories, 30-day charts for Mexico, Brazil and Southeast Asia<br>Not shown: daily change, units are estimates |
+| HashIQ product pages | US units per product, plus videos selling it with plays, dates and opening lines<br>Not shown: videos it has not found, which one made the sale |
+| Hubfluence subcategory pages | 30-day totals and top products in small categories, such as nails<br>Not shown: the latest week, figures are its estimates |
+| TokConnect public downloads | 21 US categories, 30-day charts for 16 more countries in Latin America, Southeast Asia, Europe and Japan<br>Not shown: daily change, units are estimates |
 | Deviantly public downloads | US 30-day Top 20, used as a fallback<br>Not shown: the latest week |
 | Google Trends | Five years of search interest, one value per month<br>Not shown: sales |
-| TikTok hashtag pages | How others film the product<br>Not shown: which video sold it |
+| TikTok videos | Links for you to open. If HashIQ does not list a video, you copy its plays and likes<br>Not shown: which video sold it |
 | Duty, postage, cost per order | US customs rulings, USPS price list, Triple Whale industry medians<br>Not shown: your real quotes, you have to ask for those |
 | Patent, court and recall sites | Google Patents, courts, ITC, CPSC. Patent numbers, lawsuits, recalls<br>Not shown: whether your version infringes |
 
@@ -169,7 +174,9 @@ Real questions, asked on 2026-12-23 with V0.8. Answers are trimmed, numbers are 
 >
 > Google does not allow automated access to pages it closes to crawlers, and the Trends query page is one of them. By default this skill has the AI open that page in a browser, only for the terms you ask about. If that matters to you, say "I will check it myself". It gives you the link, you download the table and hand it over. You can also skip search interest
 >
-> AdMapix forbids scraping, so its pages are only read in a browser or pasted by you
+> TikTok does not allow data to be extracted with any automated tool and names AI crawlers as blocked. So this skill gives you the video links and does not read plays or likes for you
+>
+> AdMapix, Hubfluence and HashIQ forbid scraping, so their pages are read one at a time or pasted by you
 >
 > TokConnect allows use in your own research and reports, and forbids page scraping and bulk resale. The script downloads only its public CSV files. The terms do not say whether scripted downloads are allowed, so ask them first if that matters to you
 
@@ -211,10 +218,12 @@ Real questions, asked on 2026-12-23 with V0.8. Answers are trimmed, numbers are 
 | Part | Tested so far, and what is missing |
 |---|---|
 | Launch room | V1.0 ran on 3 products (hair curler, seamless bra, straw covers) in both Codex CLI and Claude Code. For the bra and the straw covers, both said not to buy Meta ads at the asked price. They can disagree on whether a whole batch makes money, because the costs are assumed<br>Missing: real quotes, real ad spend, a real ad account export, Codex desktop |
+| Market brief | V1.1 answered "which countries want heating belts" in Claude Code desktop. Key figures were checked against the source pages and a few were fixed<br>Codex CLI answered the same question for magnetic phone mounts in under 5 minutes<br>Missing: Codex CLI has no browser, so you paste search curves and ads |
+| Holiday picks | V1.1 answered "what sells in the US around Valentine's Day" in Claude Code desktop<br>Missing: not run in Codex |
 | Weekly report | V0.7 ran from scratch in Codex CLI with pasted charts<br>Missing: Codex desktop opened the charts and ad library by itself with V0.4, not retested since |
 | Monthly report | V0.8 made the first issue in Claude Code desktop, then answered the same question in a new session<br>Missing: not run in Codex. The public chart covers 30 days, so no quarterly comparison |
 | Product card | V0.7 ran from scratch in Codex CLI for a foot massager. The ad library would not open, and the card says so<br>Missing: a full run with a browser, last done with V0.5 |
-| Scripts | [156 unit tests](scripts/) pass<br>They check numbers and rules, not judgement |
+| Scripts | [184 unit tests](scripts/) pass<br>They check numbers and rules, not judgement |
 
 - No access to real sales, ad spend or profit
 - No legal opinion on infringement

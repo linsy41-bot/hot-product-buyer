@@ -3,7 +3,9 @@
 
   python3 radar.py collect 目录                      # 联网，只取公开提供下载或允许读取的榜单，每天每份一次
   python3 radar.py trend   目录                      # 美国 21 个品类，近 7 天哪些在涨、哪些在退
-  python3 radar.py find    目录 wig,nail             # 某类货在各榜里的位置
+  python3 radar.py find    目录 wig,nail,-headband   # 某类货在各榜里的位置，减号是不要的词
+  python3 radar.py season  词1.txt 词2.txt           # 往年 12 月到 3 月怎么走，节后会不会塌
+  python3 radar.py stage   US.txt MX.txt            # 每个市场现在在哪一段
   python3 radar.py draft   目录 --date 2026-12-22 [--prev 上次的report.json]
   python3 radar.py render  目录/report.json -o report.html
   python3 radar.py page    研究.md -o 研究.html        # 把写好的研究稿转成手机能看的网页
@@ -12,6 +14,7 @@
 退出码：0 正常；2 有错，没有产出；3 没联上网。
 """
 import argparse
+import base64
 from concurrent.futures import ThreadPoolExecutor
 import csv
 import datetime as dt
@@ -25,15 +28,18 @@ import sys
 import unicodedata
 import urllib.request
 
+import memo
 from card import HYPE, size
-from view import after_text, donut, door_html, door_icons, door_text, doors, esc, figure, halves, hero, icon, series, shell, short, versus, yoy, yoy_text
+from view import (after_text, donut, door_html, door_icons, door_text, doors, esc, figure, halves, hero, icon, labels, monthly, noisy, read_table, series,
+                  shell, short, versus, yoy, yoy_text)
 
-UA = "hot-product-buyer/0.8 (personal product research)"
+UA = "hot-product-buyer/1.1 (personal product research)"
 TOK = "https://tokconnect.com/data/"
 DEV = "https://deviantly.ai/trending/"
 ADM = "https://www.admapix.com/tiktok-shop/"
-MARKETS = {"MX": "墨西哥", "BR": "巴西", "ID": "印尼", "TH": "泰国", "VN": "越南", "PH": "菲律宾", "MY": "马来西亚"}
-SLUG = {"MX": "mexico", "BR": "brazil", "ID": "indonesia", "TH": "thailand", "VN": "vietnam", "PH": "philippines", "MY": "malaysia"}
+MARKETS = {"MX": "墨西哥", "BR": "巴西", "ID": "印尼", "TH": "泰国", "VN": "越南", "PH": "菲律宾", "MY": "马来西亚",
+           "GB": "英国", "DE": "德国", "FR": "法国", "ES": "西班牙", "IT": "意大利", "NL": "荷兰", "IE": "爱尔兰", "PL": "波兰", "JP": "日本"}
+SLUG = {"MX": "mexico", "BR": "brazil", "ID": "indonesia", "TH": "thailand", "VN": "vietnam", "PH": "philippines", "MY": "malaysia"}  # 周报的「海外在卖什么」只列这 7 国，查货时 16 国都查
 FILES = {"rising.csv": TOK + "shop-rank/rising-products.csv", "new.csv": TOK + "shop-rank/new-products.csv",
          "us.csv": TOK + "shop-best-markets/US.csv", "dev30.json": DEV + "products.json"}
 CATS = {"beauty": "美妆个护", "womens-clothing": "女装内衣", "sports-outdoor": "运动户外", "electronics": "手机数码", "toys": "玩具", "mens-clothing": "男装", "fashion-accessories": "配饰假发",
@@ -77,6 +83,24 @@ def us_date(s):
         return dt.datetime.strptime(f"{m[1]} {m[2]} {m[3]}", "%b %d %Y").date().isoformat() if m else None
     except ValueError:
         return None
+
+
+def rise(g, launch="", start="", end=""):
+    """一行榜单的涨跌怎么说。涨跌是和前一个等长的时段比：上架比那段还晚，或者前一段几乎没卖，百分数就没有意义。"""
+    if g is None:
+        return ""
+    if g <= -100:
+        return "涨跌不可信"
+    try:
+        a, b, up = (dt.date.fromisoformat(x) for x in (start, end, launch))
+        before = a - (b - a) - dt.timedelta(days=1)
+    except (TypeError, ValueError):
+        a = up = before = None
+    if up and up > before:
+        return f"{up:%Y-%m-%d} 才上架，前一段没卖满，涨跌没法比"
+    if g >= 999:
+        return "前一段几乎没卖，涨幅没有意义"
+    return f"{g:+.0f}%"
 
 
 def slurp(path):
@@ -232,9 +256,24 @@ def trend(d):
 
 
 def find(d, terms):
-    """在已取到的所有榜里找某类货，例如 wig,nail。按榜列出并汇总，不做结论。"""
-    pat = r"(?<![a-z])(" + "|".join(re.escape(t.strip().lower()) for t in terms.split(",") if t.strip()) + r")(?:s|es)?(?![a-z])"
-    total, trash, empty = 0, [], []
+    """在已取到的所有榜里找某类货，例如 wig,nail,-headband（减号是不要的词）。按榜列出并汇总，不做结论。"""
+    ws = [t.strip().lower() for t in terms.split(",") if t.strip(" -")]
+    whole = lambda xs: r"(?<![a-z])(" + "|".join(map(re.escape, xs)) + r")(?:s|es)?(?![a-z])"
+    want, no = [w for w in ws if w[0] != "-"], [w.lstrip("- ") for w in ws if w[0] == "-"]
+    if not want:
+        print("只有排除词，没有要找的词", file=sys.stderr)
+        return 2
+    pat, bar = whole(want), whole(no) if no else None
+    total, trash, empty, cut, us_hit = 0, [], [], set(), set()
+
+    def found(name):
+        n = name.lower()
+        if not re.search(pat, n):
+            return False
+        if bar and re.search(bar, n):
+            cut.add(name)
+            return False
+        return True
 
     def real(items, key):
         trash.extend(x[key] for x in items if junk(x[key]))
@@ -250,8 +289,10 @@ def find(d, terms):
                 n = r.get("window_days") or ("7" if "units_7d" in r else "30")
                 parts.setdefault(n, []).append(r)
             for n, rs in parts.items():
-                hit = real([r for r in rs if re.search(pat, r["product"].lower())], "product")
+                hit = real([r for r in rs if found(r["product"])], "product")
                 total += len(hit)
+                if f[:2] == "c_":
+                    us_hit |= {r["product"] for r in hit}
                 if not hit:
                     empty.append(f"{f[:-4]} {n} 天")
                     continue
@@ -263,24 +304,31 @@ def find(d, terms):
                       f"均价中位 {pc[-3:].upper()} {ps[len(ps) // 2]:,.0f}" + (f"，比上一段涨 {sum(g > 0 for g in grow)} 个、跌 {sum(g < 0 for g in grow)} 个" if grow else ""))
                 for r in hit[:12]:
                     g = pick(r, "growth_pct", "growth_7d_pct", "growth_30d_pct")
-                    print(f"- 第 {r['rank']} 名｜{r['product'][:62]}｜{pick(r, pc):,.0f}｜{pick(r, 'units', 'units_7d', 'units_30d') or 0:,.0f} 件" + ("" if g is None else "｜新上架，没有前期可比" if g >= 999 else "｜涨跌不可信" if g <= -100 else f"｜{g:+.0f}%")
+                    print(f"- 第 {r['rank']} 名｜{r['product'][:62]}｜{pick(r, pc):,.0f}｜{pick(r, 'units', 'units_7d', 'units_30d') or 0:,.0f} 件" + (f"｜{t}" if (t := rise(g, r.get("launch_date"), r["window_start"], r["window_end"])) else "")
                           + f"｜{int(number(r['creators'])) if number(r['creators']) else '?'} 个达人｜上架 {r['launch_date']}" + (f"｜{r['tiktok_url']}" if r.get("tiktok_url") else ""))
                 if len(hit) > 12:
                     print(f"- 另有 {len(hit) - 12} 个没列")
         elif f in ("today.txt", "week.txt"):
             day, items = read_board(d, f)
-            hit = real([x for x in items if re.search(pat, x["raw"].lower())], "raw")
+            hit = real([x for x in items if found(x["raw"])], "raw")
             total += len(hit)
             print(f"\n{f}（全站前 {len(items)}，数据到 {day}）命中 {len(hit)} 个")
             for x in hit:
                 print(f"- 第 {x['rank']} 名｜{x['raw'][:62]}｜{x['units']:,} 件")
     if empty:
-        print(f"\n没命中的榜 {len(empty)} 张：" + "、".join(empty))
+        print(f"\n没命中的榜 {len(empty)} 张，美国品类：" + ("、".join(dict.fromkeys(CATS[x.split()[0][2:]] for x in empty if x[:2] == "c_")) or "无"))
     if trash:
         print(f"\n竞拍、直播定制这类不算货，另有 {len(set(trash))} 个：" + "；".join(x[:50] for x in sorted(set(trash))[:4]))
+    if cut:
+        print(f"\n按你说的排除词去掉 {len(cut)} 个：" + "；".join(x[:50] for x in sorted(cut)[:4]))
+    far = [MARKETS[k] for k in MARKETS if any(x.startswith(f"m_{k} ") for x in empty)]
+    if far:
+        print(f"\n海外没命中的 {len(far)} 国（{'、'.join(far)}）：这些榜按销售额排，每国只有前 50 名，便宜货很难上榜，**不能写成「那里没人买」**。改用三样查：当地叫法的搜索热度、当地在投的广告、当地平台的标价，做法见 references/regions.md。")
+    if len(us_hit) < 3:
+        print(f"\n美国品类榜只命中 {len(us_hit)} 款。大类前 50 名会把小类目挤掉（美甲挂在美妆下面，就几乎看不到），去看子类目榜，入口见 references/sources.md 第 2 节。")
     if not total:
         print("\n榜上没有。货可能太散，没长出大单品：换个叫法再查一次，再看 Google Trends 和广告库，不要直接说「不火」。")
-    print(f"\n合计命中 {total} 次，同一商品会在几张榜里重复出现。没上榜只说明没进前几十名，不等于没人买。按整个英文词匹配（含复数），品名没写这个词的会漏。")
+    print(f"\n合计命中 {total} 次，同一商品会在几张榜里重复出现。没上榜只说明没进前几十名，不等于没人买。按整个英文词匹配（含复数），品名没写这个词的会漏；混进来的，加减号排除，例如 wig,curl,-headband。报家数前逐条看品名。")
     return 0
 
 
@@ -362,7 +410,7 @@ def build(d, date, prev=None):
             cand.append(c)
         age = (date - dt.date.fromisoformat(launch)).days if launch else None
         sig = [x for x in (extra, steady) if x]
-        if growth and growth >= 50:
+        if growth and 50 <= growth < 999:
             sig.append(f"周收入比上周 +{growth:.0f}%")
         if age is not None and age <= 60 and span == "30 天" and units >= 3000:
             sig.append(f"上架 {age} 天，已卖约 {units:,.0f} 件")
@@ -419,7 +467,7 @@ def build(d, date, prev=None):
     share = [dict(category=next((z for e, z in SHARE.items() if k.startswith(e)), k or "没标品类"), share=round(v / total * 100)) for k, v in sorted(cats.items(), key=lambda x: -x[1])[:5]]
     heat = sorted((dict(category=CATS[c], up=up, of=n, median=round(med, 1), start=a, end=b) for w, med, up, n, c, a, b in moves(d) if w == "7"), key=lambda x: (-x["up"] / x["of"], -x["median"]))
     abroad = []
-    for k, zh in MARKETS.items():
+    for k, zh in ((k, MARKETS[k]) for k in SLUG):
         rs = [r for r in rows(os.path.join(d, f"m_{k}.csv")) if not junk(r["product"])]
         if rs:
             m = {}
@@ -477,9 +525,42 @@ def drift(r, base):
     return e or made_up(r, base)
 
 
+def catalog(base):
+    """这个文件夹里所有榜单出现过的货：品名 → 件数、达人、上架日、最近一周、哪国的。候选名单会漏，不在候选里的也要能写。"""
+    out, book = {}, lookup(base)
+    names = sorted(f for f in (os.listdir(base) if os.path.isdir(base) else ()) if f.endswith(".csv"))
+    for f in sorted(names, key=lambda f: f.startswith("m_")):  # 美国的先放，同名时以美国为准
+        for r in rows(os.path.join(base, f)):
+            n = r.get("product")
+            if not n or n in out or junk(n):
+                continue
+            span = r.get("window_days") or ("7" if "units_7d" in r else "30")
+            units = next((number(r[k]) for k in ("units", "units_7d", "units_30d") if number(r.get(k)) is not None), 0)
+            out[n] = dict(raw=n, units=units, span=f"{span} 天", creators=number(r.get("creators")), launch=r.get("launch_date") or "", signals=[], place=MARKETS.get(f[2:4], "") if f[:2] == "m_" else "",
+                          now=now(book, n, units if span == "30" else None, r.get("launch_date"), r.get("window_end")))
+    for f in ("today.txt", "week.txt"):
+        for x in read_board(base, f)[1]:
+            if x["raw"] not in out and not junk(x["raw"]):
+                days = 1 if f[0] == "t" else 7
+                b = book.get(match(book, x["raw"], x["units"] / days * 7, 10 if days == 1 else 3), {})
+                out[x["raw"]] = dict(raw=x["raw"], units=x["units"], span=f"{days} 天", creators=b.get("creators"), launch=b.get("launch") or "", signals=[], place="", now=now(book, x["raw"], day=x["units"] if days == 1 else None))
+    return out
+
+
+def chosen(r, base="."):
+    """候选，加上潜力品里写到、但候选没收的那几件。"""
+    have = {c["raw"]: c for c in r.get("candidates", [])}
+    miss = [x for p in r.get("picks", []) for x in p.get("raws") or [] if x not in have]
+    if miss:
+        more = catalog(base)
+        have.update({x: more[x] for x in miss if x in more})
+    return have
+
+
 def check(r, base="."):
     e, today = [], dt.date.fromisoformat(r["date"])
-    known = [c["raw"] for c in r.get("candidates", [])] + [n for _, v in r.get("clusters", []) for n in v] + [x["raw"] for k in ("today", "week") for x in r.get(k, [])]
+    got = chosen(r, base)
+    known = list(got) + [n for _, v in r.get("clusters", []) for n in v] + [x["raw"] for k in ("today", "week") for x in r.get(k, [])]
     if not r.get("headline"):
         e.append("headline 要写：这周一句话")
     if not r.get("today") and not r.get("week"):
@@ -521,10 +602,10 @@ def check(r, base="."):
         if p.get("call") not in CALLS:
             e.append(f"{w} call 只能是 {CALLS}")
         if not p.get("raws") or any(x not in known for x in p["raws"]):
-            e.append(f"{w} raws 要照抄榜单里的原名，不能自己编")
+            e.append(f"{w} raws 要照抄榜单里的原名，不能自己编。哪张榜里的都行，品类榜、上升榜、海外榜也算")
         if not any(str(x.get("url", "")).startswith("http") and x.get("text") for x in p.get("evidence", [])):
             e.append(f"{w} evidence 至少要有一条带链接的")
-        state = {c["raw"]: c.get("now", {}).get("state") for c in r.get("candidates", [])}
+        state = {n: c.get("now", {}).get("state") for n, c in got.items()}
         falling = [x for x in p.get("raws") or [] if state.get(x) == "在掉"]
         if falling and (p.get("call") == "先查它" or (len(falling) == len(p["raws"]) and p.get("call") != "别碰")):
             e.append(f"{w}里有最近一周已经在掉的货（{falling[0][:30]}），冲高已过，不能推荐，换一个或写「别碰」")
@@ -576,11 +657,11 @@ def near(n, digits, pool):
     return any(abs(cut(abs(v)) - n) < 1e-6 or abs(abs(v) - n) <= 0.5 for v in pool)
 
 
-def pool(r, raws=None):
+def pool(r, raws=None, base="."):
     """脚本手里真有的数。raws 给了就只算这几件货的。"""
     ok = lambda x: raws is None or x["raw"] in raws
     o = []
-    for c in filter(ok, r.get("candidates", [])):
+    for c in filter(ok, chosen(r, base).values() if raws else r.get("candidates", [])):
         w = c.get("now", {})
         o += [c["units"], c["creators"], w.get("units"), w.get("growth")] + [float(x.replace(",", "")) for t in c["signals"] for x in re.findall(r"\d[\d,]*", t)]
     for x in filter(ok, r.get("today", []) + r.get("week", [])):
@@ -606,7 +687,7 @@ def made_up(r, base="."):
     e, every = [], pool(r)
     for p in r.get("picks", []):
         try:
-            mine = pool(r, p.get("raws") or []) + seen(p, base)
+            mine = pool(r, p.get("raws") or [], base) + seen(p, base)
         except ValueError:
             continue  # 曲线本身有错，check 已经报了
         every += mine
@@ -616,13 +697,14 @@ def made_up(r, base="."):
     return e + [f"{w} 写了「{t}」，榜单里没有这个数，删掉或改对" for w, s in rest for t, n, d in said(s) if not near(n, d, every)]
 
 
-def facts(r, p):
+def facts(r, p, base="."):
     """潜力品的件数、涨跌、达人数、上架日：全部由脚本写。"""
-    by, o = {c["raw"]: c for c in r.get("candidates", [])}, []
+    by, o = chosen(dict(r, picks=[p]), base), []
     for raw in p.get("raws") or []:
         c = by.get(raw)
         if c:
             t = [c["now"]["say"] if c["now"]["state"] != "没查到" else f"近 {c['span']}约 {c['units']:,.0f} 件，近 7 天没进品类前 50" if c["span"] != "1 天" else f"最近一天约 {c['units']:,.0f} 件"]
+            t = [f"{c['place']}{t[0]}"] if c.get("place") else t
             t += [f"{c['creators']:,.0f} 个达人在带"] if c["creators"] else []
             t += [f"{ymd(c['launch'])}上架"] if c["launch"] else []
             o.append((f"{raw[:28].strip()}：" if len(p["raws"]) > 1 else "") + "，".join(t))
@@ -699,7 +781,7 @@ def text(r, base="."):
         o.append("**潜力品**")
         for i, p in enumerate(r["picks"], 1):
             o.append(f"{i}. **{p['zh']}｜{p['call']}**。{p['why']}")
-            o += [f"   - 榜单数：{t}" for t in facts(r, p)]
+            o += [f"   - 榜单数：{t}" for t in facts(r, p, base)]
             o += [f"   - {recap(c)}（[原图]({c['url']})）" for c in curves(p, base)]
             o += [f"   - 疑点：{p['doubt']}", f"   - 下一步：{p['next']}", "   - 证据：" + "；".join(f"[{x['text']}]({x['url']})" for x in p["evidence"])]
             o.append("   - 自己看：" + door_text(more(p)))
@@ -790,7 +872,7 @@ def page(r, base="."):
         for p, c in picks:
             k = {"先查它": "go", "放着看": "wait", "别碰": "no"}[p["call"]]
             ev = "，".join(f'<a href="{h(x["url"])}" rel="noopener noreferrer">{h(x["text"])}</a>' for x in p["evidence"] if str(x["url"]).startswith("http"))
-            out.append(f'<div class="pick{"" if c else " solo"}"><div><h3>{h(p["zh"])}<span class="pill {k}">{h(p["call"])}</span></h3><p>{h(p["why"])}</p><dl>{"".join(f"<dt>榜单数</dt><dd>{h(t)}</dd>" for t in facts(r, p))}<dt>疑点</dt><dd>{h(p["doubt"])}</dd><dt>下一步</dt><dd>{h(p["next"])}</dd></dl>'
+            out.append(f'<div class="pick{"" if c else " solo"}"><div><h3>{h(p["zh"])}<span class="pill {k}">{h(p["call"])}</span></h3><p>{h(p["why"])}</p><dl>{"".join(f"<dt>榜单数</dt><dd>{h(t)}</dd>" for t in facts(r, p, base))}<dt>疑点</dt><dd>{h(p["doubt"])}</dd><dt>下一步</dt><dd>{h(p["next"])}</dd></dl>'
                        f'<p class="src">证据：{ev}</p>{door_html(more(p))}</div>' + (f'<div class="two">{"".join(figure(x, 300 if len(c) > 1 else 460) for x in c)}{"".join(versus(x, 620, 330) for x in c)}</div>' if c else "") + "</div>")
         b.append(sec("潜力品", "".join(out)))
     x = f'<p class="say">{h(r["categories_note"])}</p>' if r.get("categories_note") else ""
@@ -819,8 +901,27 @@ def page(r, base="."):
     return shell(f'爆品周报 {r["date"]}', head, "".join(b) + f"<footer>{h(tail)}</footer>", MORE)
 
 
-def research(md):
-    """研究稿 markdown → 单文件网页。只认标题、段落、列表、表格、引用、分隔线、粗体、链接；窄屏时表格变成卡片。"""
+def picture(alt, path, link, base):
+    """研究稿里单独一行的 ![说明](文件 "来源网址")：txt 画成搜索曲线，图片直接嵌进网页。网上的图不下载，也不外链。"""
+    if path.startswith("http"):
+        raise ValueError(f"图「{alt}」是网上的地址，网页里只放本地文件，网上的写成链接")
+    if path.endswith(".txt"):
+        c = series(dict(title=alt, unit="最高点为 100", url=link, file=path), base)
+        return versus(c, 620, 330) + figure(c, 620)
+    kind = {"png": "png", "jpg": "jpeg", "jpeg": "jpeg", "webp": "webp"}.get(path.rsplit(".", 1)[-1].lower())
+    full = os.path.join(base, path)
+    if not kind or not os.path.exists(full):
+        raise ValueError(f"图「{alt}」找不到，或不是 png、jpg、webp：{path}")
+    if os.path.getsize(full) > 3_000_000:
+        raise ValueError(f"图「{alt}」超过 3 MB，先缩小")
+    with open(full, "rb") as f:
+        data = base64.b64encode(f.read()).decode()
+    src = f'<p class="src">来源：<a href="{html.escape(link, quote=True)}" rel="noopener noreferrer">原图</a></p>' if link else ""
+    return f'<figure class="fig"><img src="data:image/{kind};base64,{data}" alt="{html.escape(alt, quote=True)}" style="max-width:100%"><figcaption>{html.escape(alt)}</figcaption>{src}</figure>'
+
+
+def research(md, base="."):
+    """研究稿 markdown → 单文件网页。只认标题、段落、列表、表格、引用、分隔线、粗体、链接、单独一行的图；窄屏时表格变成卡片。"""
     def inline(s):
         s = html.escape(s, quote=True)
         s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2" rel="noopener noreferrer">\1</a>', s)
@@ -860,6 +961,9 @@ def research(md):
                 i += 1
             out.append(f"<{tag}>{''.join(items)}</{tag}>")
             continue
+        elif re.fullmatch(r'!\[([^\]]*)\]\(([^)\s"]+)(?:\s+"([^"]*)")?\)', x):
+            flush()
+            out.append(picture(*(g or "" for g in re.fullmatch(r'!\[([^\]]*)\]\(([^)\s"]+)(?:\s+"([^"]*)")?\)', x).groups()), base))
         elif x.startswith(">"):
             flush()
             out.append(f"<blockquote>{inline(x.lstrip('> '))}</blockquote>")
@@ -887,6 +991,121 @@ blockquote{border-left:3px solid var(--line);padding-left:12px;color:var(--mute)
     return shell(title, hero("爆品研究", "爆款买手", title), "".join(f'<section{" class=lift" if i == 0 else ""}>{"".join(p)}</section>' for i, p in enumerate(parts)), css)
 
 
+def curve(path):
+    """一个 txt 读成曲线，挖掉 Google 出错那段。返回（曲线，还没过完那段的数）。"""
+    raw = slurp(path)
+    pts = read_table(raw)
+    if len(pts) < 8:
+        raise ValueError(f"{path} 只读到 {len(pts)} 个数，没读全")
+    m = monthly(pts)
+    return [(d, None if noisy(d, month=m) else v) for d, v in pts], next((v for _, _, v, part in reversed(labels(raw)) if part), None)
+
+
+def feast(files, month):
+    """看一个节日月份：往年哪几个月抬头，节后还剩几成，今年那次比去年高还是低。"""
+    z = [(month - 3 + i) % 12 + 1 for i in range(5)]
+    print("| 词 | 哪一年 | " + " | ".join(f"{m} 月" + ("（节日月）" if m == month else "") for m in z) + " | 节后下个月剩 |\n|---|---|" + "---:|" * 6)
+    for path in files:
+        name, by = os.path.splitext(os.path.basename(path))[0], {}
+        for d, v in curve(path)[0]:
+            if v is not None:
+                by.setdefault(d.year * 12 + d.month - 1, []).append(v)
+        by, got = {k: sum(v) / len(v) for k, v in by.items()}, []
+        for y in sorted({k // 12 for k in by}):
+            c = [by.get(y * 12 + month - 1 + i) for i in range(-2, 3)]
+            if None in c[1:3]:
+                continue
+            got.append((y, c))
+            print(f"| {name} | {y} | " + " | ".join("没有" if v is None else f"{v:.0f}" for v in c) + f" | {'没有' if c[3] is None else f'{c[3] / c[2]:.0%}' if c[2] >= 5 else '数太小'} |")
+        big = [(y, c) for y, c in got if max(c[1], c[2]) >= 5]
+        if not big:
+            print(f"\n「{name}」这几个月几乎没人搜，或没有往年可比，不像跟着这个节走的货。\n")
+            continue
+        base = statistics.median(by.values())
+        lift = sum(max(c[1], c[2]) >= max(2 * base, 1.5 * (c[0] or 0), 2) for _, c in big)  # 光比平时高不算：冬天的货 12 月就旺了
+        rest = [c[3] / c[2] for _, c in big if c[2] and c[3] is not None]
+        left = statistics.median(rest) if rest else 1
+        say = f"{len(big)} 年里有 {lift} 年在节前那个月或当月明显冲高，" + ("真跟这个节走。" if lift * 3 >= len(big) * 2 else "不算真跟这个节走。")
+        say += "**节后就没人搜，只能卖断，不补货。**" if left < .3 else "节后会掉一大截，备货按卖断算。" if left < .7 else "节后还有人搜。"
+        if len(big) > 1 and big[-1][0] - big[-2][0] == 1:
+            a, b = (max(c[1], c[2]) for _, c in big[-2:])
+            say += f"最近一次比前一年{'高' if b > a * 1.05 else '低' if b < a * .95 else '差不多'}（{b:.0f} 对 {a:.0f}）。"
+        print(f"\n「{name}」：{say}" + ("只有一年能比，只当线索。" if len(big) < 2 else "") + "\n")
+    print("数字是同一个词自己和自己比，不同的词不能互相比。这里只到月；要知道旺在哪一周，再开近 12 个月的曲线（today%2012-m），它每周一个数。")
+    return 0
+
+
+def season(files, month=None):
+    """往年 11 月到 3 月各多少，2 月是 12 月的几成。选货时先看它，送礼货一眼就露馅。"""
+    if month:
+        return feast(files, month)
+    print("| 词 | 冬天 | 11 月 | 12 月 | 1 月 | 2 月 | 3 月 | 2 月是 12 月的 | 这一年最高的月 |\n|---|---|---:|---:|---:|---:|---:|---:|---|")
+    for path in files:
+        name, by, falls, tops = os.path.splitext(os.path.basename(path))[0], {}, [], []
+        pts, _ = curve(path)
+        for d, v in pts:
+            if v is not None:
+                by.setdefault((d.year, d.month), []).append(v)
+        by = {k: sum(v) / len(v) for k, v in by.items()}
+        for y in sorted({k[0] for k in by}):
+            cells = [by.get(k) for k in ((y, 11), (y, 12), (y + 1, 1), (y + 1, 2), (y + 1, 3))]
+            if cells[1] is None or cells[3] is None:
+                continue
+            year = {k: v for k, v in by.items() if (y, 7) <= k <= (y + 1, 6)}
+            top = max(year, key=year.get)
+            tops.append(top[1])
+            if cells[1] >= 5:
+                falls.append(cells[3] / cells[1])
+            print(f"| {name} | {y} 到 {y + 1} | " + " | ".join("没有" if v is None else f"{v:.0f}" for v in cells) + f" | {f'{cells[3] / cells[1]:.0%}' if cells[1] >= 5 else '数太小'} | {top[0]} 年 {top[1]} 月 |")
+        if not tops:
+            print(f"| {name} | 一个完整的冬天都没有 | | | | | | | |")
+            print(f"\n「{name}」没有历史，看不出季节：换一个同用途、早就有人搜的老词再查，例如看 turbo jet blower 的季节，去查 snow brush。\n")
+        elif falls:
+            m, peak = statistics.median(falls), max(set(tops), key=tops.count)
+            say = "**节后会塌**，现在下单多半赶上回落。" if m < .6 else "节后会掉一截，备货按掉完的量算。" if m < .85 else "节后基本站得住。" if m <= 1.2 else "过完年还在往上走，旺季在后面。"
+            print(f"\n「{name}」：{len(falls)} 个冬天，2 月通常是 12 月的 {m:.0%}。{say}" + (f"{len(tops)} 年里有 {tops.count(peak)} 年在 {peak} 月见顶。" if tops.count(peak) * 2 > len(tops) else "") + ("只有一个冬天能比，只当线索。" if len(falls) < 2 else "") + "\n")
+        else:
+            print(f"\n「{name}」12 月几乎没人搜，这张表看不准。它要是赶别的节日，加上节日月份再跑，例如情人节 --month 2；都没人搜，换个短一点的词。\n")
+    print("数字是同一个词自己和自己比，不同的词不能互相比。看五年的曲线才有往年，近 12 个月的不行。")
+    return 0
+
+
+def stage(files):
+    """每个市场现在在哪一段。只和它自己的最高点比，市场之间不能比。"""
+    print("| 市场 | 阶段 | 最近 4 周 | 再往前 4 周 | 这一年最高 | 去年同期 |\n|---|---|---:|---:|---|---:|")
+    blind = []
+    for path in files:
+        pts, part = curve(path)
+        v = [(d, x) for d, x in pts if x is not None]
+        hole = len(v) < len(pts) or any((b[0] - a[0]).days > 20 for a, b in zip(v, v[1:]))
+        blind += [os.path.splitext(os.path.basename(path))[0]] if hole else []
+        if monthly(v):
+            raise ValueError(f"{path} 是每月一个数的五年曲线，看阶段要近 12 个月的（网址里写 today%2012-m）")
+        avg = lambda xs: sum(xs) / len(xs)
+        late, prev = avg([x for _, x in v[-4:]]), avg([x for _, x in v[-8:-4]])
+        day, top = max(v, key=lambda t: (t[1], t[0]))
+        old = [x for d, x in v if 330 <= (v[-1][0] - d).days <= 371]
+        weeks = (v[-1][0] - day).days // 7
+        if len(v) > 16 and not any(x for _, x in v[-14:-4]) and late:
+            say = "看不清，前面一直是 0，最近几周才有数"
+        elif top < 20 or sum(x == 0 for _, x in v) > len(v) / 5:
+            say = "看不清，量太小"
+        elif late >= 1.15 * prev and late >= .45 * top:
+            say = "上升"
+        elif late >= .7 * top:
+            say = "高位"
+        elif late < .35 * top and weeks >= 6:
+            say = "退潮"
+        else:
+            say = "回落" if late < prev or weeks >= 4 else "回升"
+        same = "，和去年同期差不多，像季节" if say in ("上升", "高位") and old and avg(old) >= .8 * late else ""
+        print(f"| {os.path.splitext(os.path.basename(path))[0]} | {say}{same} | {late:.0f} | {prev:.0f} | {top}（{day:%Y-%m-%d} 那周） | {f'{avg(old):.0f}' if old else '没有'} |" + (f" 这一周还没过完，目前 {part}" if part is not None else ""))
+    if blind:
+        print(f"\n2026 年 3 月 22 日到 7 月 4 日的数 Google 出过错，已经去掉（{'、'.join(blind)}）。夏天才旺的货，最高点可能就在那段里，这时别写「退潮」，写「过季」，再查五年曲线看往年。")
+    print("\n每个市场以自己的最高点为 100，只能说这个市场自己在涨还是在退，**不能拿两个市场的数比大小**。搜索热度不是销量。")
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(description="爆品周报")
     s = p.add_subparsers(dest="cmd", required=True)
@@ -899,7 +1118,12 @@ def main():
     a.add_argument("-o", "--output", required=True)
     a = s.add_parser("find")
     a.add_argument("dir")
-    a.add_argument("terms", help="英文关键词，逗号分隔，例如 wig,nail")
+    a.add_argument("terms", help="英文关键词，逗号分隔，减号是不要的词，例如 wig,curl,-headband")
+    a = s.add_parser("season", help="每个词往年 12 月到 3 月怎么走，节后会不会塌")
+    a.add_argument("files", nargs="+", help="Google Trends 近五年，一个词一个 txt")
+    a.add_argument("--month", type=int, choices=range(1, 13), metavar="月份", help="赶哪个月的节日，例如情人节写 2、母亲节写 5")
+    a = s.add_parser("stage", help="每个市场现在在哪一段：上升、高位、回落、退潮")
+    a.add_argument("files", nargs="+", help="Google Trends 近 12 个月，一个市场一个 txt，例如 US.txt MX.txt")
     a = s.add_parser("draft")
     a.add_argument("dir")
     a.add_argument("--date", required=True)
@@ -914,13 +1138,20 @@ def main():
         return trend(o.dir)
     try:
         if o.cmd == "page":
-            body = research(slurp(o.md))
+            md = slurp(o.md)
+            bad = memo.concrete(md)
+            if bad:
+                print("没有出网页，先补这些：\n- " + "\n- ".join(bad), file=sys.stderr)
+                return 2
+            body = research(md, os.path.dirname(os.path.abspath(o.md)))
             with open(o.output, "w", encoding="utf-8") as f:
                 f.write(body)
             print(f"已写入 {o.output}")
             return 0
         if o.cmd == "find":
             return find(o.dir, o.terms)
+        if o.cmd in ("season", "stage"):
+            return season(o.files, o.month) if o.cmd == "season" else stage(o.files)
         if o.cmd == "draft":
             return draft(o.dir, dt.date.fromisoformat(o.date), o.prev)
         with open(o.report, encoding="utf-8") as f:
